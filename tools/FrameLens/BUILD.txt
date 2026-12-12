@@ -1,0 +1,2 @@
+将免安装包和源码包解压到同一目录，得到 FrameLens 与 source 两个并排文件夹。在 source 内修改 app 然后用 PowerShell 运行 .\build.ps1，复用免安装包内的 Electron、FFmpeg 与许可文件。也可用 .\build.ps1 -Runtime 'D:\tools\FrameLens' 指定运行时目录。输出在 dist。无需 npm install。
+也可以直接修改免安装包内 resources/app，然后在免安装包根目录执行 .\build.ps1。重新构建前先移走旧 dist。

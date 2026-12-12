@@ -1,0 +1,208 @@
+'use strict'
+const $=id=>document.getElementById(id), on=(id,fn)=>$(id).onclick=fn
+let t=[],d=[],id=0,i=0,events=[],marks=[],selected=null,comparing=false,playing=false,timer,step=0
+let A=null,B=null,which='A',difference=false,x=0,y=0,drag=null
+const url=n=>'frame://cache/'+id+'/'+n
+const shot=n=>({src:url(n),name:'F'+(n+1)})
+const fmt=ms=>new Date(Math.round(ms)).toISOString().slice(11,23)
+const tone=e=>e.type==='手动标记'?'#57e4c4':e.type==='疑似停帧'?'#eeb853':'#ff9775'
+const all=()=>events.concat(marks).sort((a,b)=>a.a-b.a)
+function stop(){clearTimeout(timer);playing=false;$('play').textContent='▶'}
+function source(el,s){
+ if(s){if(el.getAttribute('src')!==s)el.src=s}
+ else el.removeAttribute('src')
+}
+function transform(){
+ const z=+$('zoom').value
+ x=Math.min(Math.max(x,-(z-1)*$('stage').clientWidth/2),(z-1)*$('stage').clientWidth/2)
+ y=Math.min(Math.max(y,-(z-1)*$('stage').clientHeight/2),(z-1)*$('stage').clientHeight/2)
+ $('layer').style.transform='translate('+x+'px,'+y+'px) scale('+z+')'
+ $('stage').style.cursor=z>1?'grab':'default'
+}
+function reset(){x=y=0;$('zoom').value='1';transform()}
+$('zoom').onchange=transform
+$('stage').ondblclick=reset
+$('stage').onpointerdown=e=>{drag=[e.clientX-x,e.clientY-y];$('stage').setPointerCapture(e.pointerId)}
+$('stage').onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1];transform()}}
+$('stage').onlostpointercapture=()=>drag=null
+function blend(){
+ const v=+$('alpha').value
+ $('left').textContent='A '+(100-v)+'%';$('right').textContent='B '+v+'%'
+ $('over').style.opacity=difference||!A?1:v/100
+ $('over').style.mixBlendMode=difference?'difference':'normal'
+ $('alpha').disabled=difference
+ $('diff').classList.toggle('active',difference)
+}
+$('alpha').oninput=blend
+on('diff',()=>{difference=!difference;blend()})
+function view(){
+ $('welcome').hidden=!!t.length||comparing
+ $('blend').hidden=!comparing
+ $('single').classList.toggle('active',!comparing)
+ $('compare').classList.toggle('active',comparing)
+ source($('base'),comparing?A?.src:t.length?url(i):null)
+ source($('over'),comparing?B?.src:null)
+ $('tag').hidden=!t.length&&!comparing
+ $('tag').textContent=comparing?'A  '+(A?.name||'待导入')+'    /    B  '+(B?.name||'待导入'):'F'+(i+1)
+ for(const [side,obj] of [['A',A],['B',B]])$('set'+side).textContent=obj?.src.startsWith('frame:')?side+' · '+obj.name:'设为 '+side
+ $('setA').title=A?.name||'快捷键 A';$('setB').title=B?.name||'快捷键 B'
+ if(!t.length&&!comparing)$('res').textContent=''
+ blend()
+}
+$('base').onload=()=>{
+ const a=$('base'),b=$('over')
+ $('res').textContent=a.naturalWidth+' × '+a.naturalHeight+(comparing&&b.naturalWidth?' / '+b.naturalWidth+' × '+b.naturalHeight:'')
+}
+$('over').onload=$('base').onload
+function mode(c){stop();comparing=c;view()}
+on('single',()=>mode(false))
+on('compare',()=>{if(t.length){A??=shot(Math.max(0,i-1));B??=shot(i||Math.min(t.length-1,1))}mode(true)})
+function pair(a,b){release(A);release(B);A=shot(a);B=shot(b);difference=false;$('alpha').value=50;mode(true)}
+on('pair',()=>pair(Math.max(0,i-1),i||Math.min(1,t.length-1)))
+function release(obj){if(obj?.src.startsWith('blob:'))URL.revokeObjectURL(obj.src)}
+function assign(side,obj){
+ const old=side==='A'?A:B
+ release(old)
+ if(side==='A')A=obj;else B=obj
+ view()
+}
+for(const side of ['A','B']){
+ on('set'+side,()=>{stop();assign(side,shot(i));$('set'+side).textContent=side+' · F'+(i+1)})
+ on('load'+side,()=>{which=side;$('picker').multiple=false;$('picker').click()})
+}
+on('pictures',()=>{which='both';$('picker').multiple=true;$('picker').click()})
+$('picker').onchange=async e=>{
+ const files=Array.from(e.target.files).slice(0,2)
+ e.target.value=''
+ if(!files.length)return
+ for(const [k,file] of files.entries()){
+  const src=URL.createObjectURL(file),test=new Image()
+  test.src=src
+  try{await test.decode()}catch{URL.revokeObjectURL(src);alert('无法读取图片');continue}
+  assign(which==='both'?(k?'B':'A'):which,{src,name:file.name})
+ }
+ reset();mode(true)
+}
+function wave(){
+ const c=$('wave'),w=c.width=c.clientWidth,h=c.height=33,ctx=c.getContext('2d')
+ if(!t.length)return
+ const pos=n=>Math.round(n*(w-2)/Math.max(1,t.length-1))
+ ctx.fillStyle='#477075'
+ for(let n=1;n<t.length;n++){
+  let v=Math.min(31,2+Math.sqrt(d[n])*5)
+  ctx.fillRect(pos(n),h-v,Math.max(1,w/t.length),v)
+ }
+ for(let e of all()){ctx.fillStyle=tone(e);ctx.fillRect(pos(e.a),0,Math.max(3,pos(e.b)-pos(e.a)),h)}
+}
+window.onresize=()=>{wave();transform()}
+on('wave',e=>go(Math.round(e.offsetX/$('wave').clientWidth*(t.length-1))))
+function paint(){
+ view()
+ if(!t.length)return
+ $('num').value=i+1;$('count').textContent='/ '+t.length;$('seek').value=i
+ $('stamp').textContent=fmt(t[i]);$('stamp').title=t[i]+' ms'
+ const dt=t[i]-t[i-1]
+ $('delta').textContent=i?dt.toFixed(2)+' ms':'—'
+ $('delta').style.color=dt>step*1.6?'#ff9775':''
+ $('fps').textContent=dt>0?(1000/dt).toFixed(2):'—'
+ $('avg').textContent=t.at(-1)>0?((t.length-1)*1000/t.at(-1)).toFixed(2):'—'
+ const strip=$('strip'),start=Math.max(0,Math.min(t.length-7,i-3))
+ for(let j=0;j<Math.min(t.length,7);j++){
+  const n=start+j
+  let el=strip.children[j]
+  if(!el){el=document.createElement('button');el.innerHTML='<img><span></span>';strip.append(el)}
+  el.className='thumb'+(n===i?' active':'')
+  source(el.firstChild,url(n));el.lastChild.textContent='F'+(n+1)
+  el.title=fmt(t[n]);el.onclick=()=>go(n)
+ }
+}
+function go(n){
+ if(!t.length)return
+ stop();comparing=false;i=Math.min(t.length-1,Math.max(0,Math.round(n)||0));paint()
+}
+on('prev',()=>go(i-1));on('next',()=>go(i+1))
+$('num').onchange=e=>go(+e.target.value-1)
+$('seek').oninput=e=>go(+e.target.value)
+on('play',()=>{
+ if(playing)return stop()
+ if(i===t.length-1)i=0
+ playing=true;comparing=false;$('play').textContent='Ⅱ';paint()
+ let due=performance.now()
+ function tick(){
+  if(i===t.length-1)return stop()
+  due+=Math.max(1,t[i+1]-t[i])/parseFloat($('rate').value)
+  timer=setTimeout(()=>{i++;paint();tick()},Math.max(1,due-performance.now()))
+ }
+ tick()
+})
+function list(){
+ const items=all(),box=$('list')
+ $('total').textContent=items.length;$('export').disabled=!items.length
+ box.replaceChildren()
+ if(!items.length)box.innerHTML=t.length?'<p>当前阈值下未发现疑点<br>可调整阈值，或按 M 手动标记</p>':'<p>打开视频后自动分析<br>点击标记查看前后帧</p>'
+ for(const e of items){
+  const el=document.createElement('div')
+  el.className='item'+(selected===e?' chosen':'')
+  el.style.setProperty('--tone',tone(e))
+  el.innerHTML='<button title="移除标记">×</button><button>对比</button><strong>'+e.type+'</strong><div>F'+(e.a+1)+' → F'+(e.b+1)+'　 '+e.ms.toFixed(1)+' ms</div><div>'+fmt(t[e.a])+'</div>'
+  el.onclick=ev=>{
+   if(ev.target===el.children[0]){
+    marks=marks.filter(m=>m!==e);events=events.filter(m=>m!==e);list();return
+   }
+   selected=e;go(e.b)
+   if(ev.target===el.children[1])pair(e.a,e.b)
+   list()
+  }
+  box.append(el)
+ }
+ wave()
+}
+on('mark',()=>{
+ stop()
+ const a=Math.max(0,i-1),b=i
+ selected=marks.find(e=>e.b===b)
+ if(!selected){selected={a,b,type:'手动标记',ms:t[b]-t[a]};marks.push(selected)}
+ list();document.querySelector('.chosen')?.scrollIntoView({block:'nearest'})
+})
+async function analyze(){
+ if(t.length){const result=await api.detect(+$('hold').value,+$('level').value);events=result.events;step=result.step;list();paint()}
+}
+$('hold').onchange=$('level').onchange=analyze
+function enabled(){
+ for(const k of 'prev next play rate seek num setA setB mark hold level pair'.split(' '))$(k).disabled=!t.length
+ $('num').max=t.length;$('seek').max=Math.max(0,t.length-1)
+}
+function busy(msg,cancel){
+ stop();$('status').textContent=msg;$('detail').textContent='';$('cancel').hidden=!cancel
+ document.querySelector('progress').removeAttribute('value');$('busy').showModal()
+}
+$('busy').oncancel=e=>e.preventDefault()
+api.progress(({n,time,duration})=>{
+ $('detail').textContent='已分析 '+n+' 帧　'+fmt(time)
+ if(duration)document.querySelector('progress').value=Math.min(1,time/duration)
+})
+on('cancel',()=>api.cancel())
+on('open',async()=>{
+ if(all().length&&!confirm('打开新视频会清空当前标记。继续吗？'))return
+ busy('正在解码并分析视频…',true)
+ try{
+  const result=await api.open()
+  if(!result)return
+  ;({t,d,id}=result);i=0;marks=[];events=[];selected=null;comparing=false
+  for(const obj of [A,B])if(obj?.src.startsWith('blob:'))URL.revokeObjectURL(obj.src)
+  A=B=null;$('file').textContent=result.name;$('strip').replaceChildren();reset();enabled();await analyze()
+ }catch(e){if(!e.message.includes('已取消'))alert(e.message)}finally{$('busy').close()}
+})
+on('start',()=>$('open').click())
+on('export',async()=>{
+ busy('正在导出标记及前后帧…',false)
+ try{const dir=await api.save(all());if(dir)alert('已导出到\n'+dir)}catch(e){alert(e.message)}finally{$('busy').close()}
+})
+window.onkeydown=e=>{
+ if($('busy').open||e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.target.id==='num'){if(e.key==='Enter')e.target.blur();return}
+ if(e.target.id==='alpha'&&['ArrowRight','ArrowLeft'].includes(e.key))return
+ const key={arrowleft:'prev',arrowright:'next',' ':'play',m:'mark',a:'setA',b:'setB',c:comparing?'single':'compare'}[e.key.toLowerCase()]
+ if(key){e.preventDefault();$(key).click()}
+}
+enabled();list();view()
