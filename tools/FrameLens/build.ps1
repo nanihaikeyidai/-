@@ -21,6 +21,6 @@ Get-ChildItem -LiteralPath "$Runtime/resources" -File | Copy-Item -Destination "
 New-Item -ItemType Directory -Path "$dst/resources/app" -Force | Out-Null
 Get-ChildItem -LiteralPath $src -File | Where-Object { $_.Extension -in '.js','.css','.html' -or $_.Name -eq 'package.json' } | Copy-Item -Destination "$dst/resources/app"
 if (Test-Path "$Runtime/FrameLens-demo.mp4") { Copy-Item "$Runtime/FrameLens-demo.mp4" $dst }
-Copy-Item README.txt,demo.mp4,build.ps1 $dst -Force
+Copy-Item README.txt,demo.mp4,build.ps1,framelens.cmd,CLI.md $dst -Force
 Compress-Archive -Path $dst -DestinationPath dist/FrameLens-win-x64.zip
 Write-Host "Built $dst/FrameLens.exe"

@@ -1,5 +1,9 @@
 # FrameLens
 
+## Agent 命令行
+
+解压带 CLI 的便携包，在 PowerShell 运行 `.\framelens.cmd analyze .\demo.mp4 --fps 30`。详见 [命令和 JSON 约定](CLI.md)。
+
 基于 Electron 和 FFmpeg 的本地视频逐帧分析工具，用于复核动画卡顿、对比相邻帧和导出问题截图。
 
 ## v1.3 · 逐帧预览与开发分析
