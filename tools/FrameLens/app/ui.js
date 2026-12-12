@@ -6,11 +6,11 @@ let restored=null,red=new Uint8Array()
 const first=e=>e.type==='疑似停帧'?e.a:e.b
 const last=e=>e.end??e.b
 const url=n=>'frame://cache/'+id+'/'+n
-const shot=n=>({src:url(n),name:'F'+(n+1)})
+const shot=n=>({n,src:url(n),name:'F'+(n+1)})
 const fmt=ms=>new Date(Math.round(ms)).toISOString().slice(11,23)
 const tone=e=>e.type==='手动标记'?'#57e4c4':e.type==='疑似停帧'?'#eeb853':'#ff9775'
 const all=()=>events.concat(marks).sort((a,b)=>a.a-b.a)
-function stop(){clearTimeout(timer);playing=false;$('play').textContent='▶'}
+function stop(){clearTimeout(timer);const wasPlaying=playing;playing=false;$('play').textContent='▶';if(wasPlaying)window.refreshAnalysis?.()}
 function source(el,s){
  if(s){if(el.getAttribute('src')!==s)el.src=s}
  else el.removeAttribute('src')
@@ -19,8 +19,8 @@ function transform(){
  const z=+$('zoom').value
  x=Math.min(Math.max(x,-(z-1)*$('stage').clientWidth/2),(z-1)*$('stage').clientWidth/2)
  y=Math.min(Math.max(y,-(z-1)*$('stage').clientHeight/2),(z-1)*$('stage').clientHeight/2)
- $('layer').style.transform='translate('+x+'px,'+y+'px) scale('+z+')'
- $('stage').style.cursor=z>1?'grab':'default'
+
+ $('stage').style.cursor=z>1?'grab':'default';blend()
 }
 function reset(){x=y=0;$('zoom').value='1';transform()}
 $('zoom').onchange=transform
@@ -28,15 +28,44 @@ $('stage').ondblclick=reset
 $('stage').onpointerdown=e=>{drag=[e.clientX-x,e.clientY-y];$('stage').setPointerCapture(e.pointerId)}
 $('stage').onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1];transform()}}
 $('stage').onlostpointercapture=()=>drag=null
+let locked=false,loopRange=null
 function blend(){
+ const layout=difference?'diff':$('layout').value
+ const wipe=comparing&&layout==='wipe'
+ const side=comparing&&layout==='side'
+ $('layer').classList.toggle('side',side)
+ const z=+$('zoom').value
+ const zoom='translate('+(side?x/2:x)+'px,'+y+'px) scale('+z+')'
+ $('layer').style.transform=side?'':zoom
+ for(const img of [$('base'),$('over')])img.style.transform=side?zoom:''
+ $('divider').hidden=!wipe
+ $('pin').classList.toggle('active',locked)
+ $('pin').disabled=!t.length
+ $('swap').disabled=!A||!B
+
  const v=+$('alpha').value
  $('left').textContent='A '+(100-v)+'%';$('right').textContent='B '+v+'%'
- $('over').style.opacity=difference||!A?1:v/100
+ $('divider').style.left=v+'%'
+ const split=50+(v-50-x*100/Math.max(1,$('stage').clientWidth))/+$('zoom').value
+ $('over').style.clipPath=wipe?'inset(0 0 0 '+split+'%)':''
+ $('over').style.opacity=difference||!A||side||wipe?1:v/100
+ if(wipe){$('left').textContent='A '+v+'%';$('right').textContent='B '+(100-v)+'%'}
+ if(side||difference){$('left').textContent='A';$('right').textContent='B'}
  $('over').style.mixBlendMode=difference?'difference':'normal'
- $('alpha').disabled=difference
+ $('alpha').disabled=difference||side
+ $('alpha').hidden=side||difference
  $('diff').classList.toggle('active',difference)
 }
 $('alpha').oninput=blend
+$('layout').onchange=()=>{difference=false;blend()}
+on('swap',()=>{[A,B]=[B,A];if(B?.n!=null)i=B.n;paint()})
+on('pin',()=>{locked=!locked;if(locked&&B?.n!=null)i=B.n;paint()})
+$('divider').onpointerdown=e=>{e.stopPropagation();$('divider').setPointerCapture(e.pointerId)}
+$('divider').onpointermove=e=>{
+ if(!$('divider').hasPointerCapture(e.pointerId))return
+ const r=$('stage').getBoundingClientRect()
+ $('alpha').value=(e.clientX-r.x)*100/r.width;blend()
+}
 on('diff',()=>{difference=!difference;blend()})
 function borders(){
  $('stage').classList.toggle('flagged',!comparing&&!!red[i]&&!restored?.some(e=>first(e)<=i&&i<=last(e)))
@@ -51,7 +80,7 @@ function view(){
  source($('base'),comparing?A?.src:t.length?url(i):null)
  source($('over'),comparing?B?.src:null)
  $('tag').hidden=!t.length&&!comparing
- $('tag').textContent=comparing?'A  '+(A?.name||'待导入')+'    /    B  '+(B?.name||'待导入'):'F'+(i+1)
+ $('tag').textContent=comparing?'A  '+(A?.name||'待导入')+'    /    B  '+(B?.name||'待导入')+(A?.n!=null&&B?.n!=null?'   Δ '+(B.n-A.n)+' 帧 / '+(t[B.n]-t[A.n]).toFixed(2)+' ms':''):'F'+(i+1)
  for(const [side,obj] of [['A',A],['B',B]])$('set'+side).textContent=obj?.src.startsWith('frame:')?side+' · '+obj.name:'设为 '+side
  $('setA').title=A?.name||'快捷键 A';$('setB').title=B?.name||'快捷键 B'
  if(!t.length&&!comparing)$('res').textContent=''
@@ -62,10 +91,10 @@ $('base').onload=()=>{
  $('res').textContent=a.naturalWidth+' × '+a.naturalHeight+(comparing&&b.naturalWidth?' / '+b.naturalWidth+' × '+b.naturalHeight:'')
 }
 $('over').onload=$('base').onload
-function mode(c){stop();comparing=c;view()}
+function mode(c){stop();comparing=c;if(c&&locked&&B?.n!=null)i=B.n;paint()}
 on('single',()=>mode(false))
 on('compare',()=>{if(t.length){A??=shot(Math.max(0,i-1));B??=shot(i||Math.min(t.length-1,1))}mode(true)})
-function pair(a,b){release(A);release(B);A=shot(a);B=shot(b);difference=false;$('alpha').value=50;mode(true)}
+function pair(a,b){i=b;release(A);release(B);A=shot(a);B=shot(b);difference=false;$('alpha').value=50;mode(true)}
 on('pair',()=>pair(Math.max(0,i-1),i||Math.min(1,t.length-1)))
 function release(obj){if(obj?.src.startsWith('blob:'))URL.revokeObjectURL(obj.src)}
 function assign(side,obj){
@@ -106,6 +135,7 @@ window.onresize=()=>{wave();transform()}
 on('wave',e=>go(Math.round(e.offsetX/$('wave').clientWidth*(t.length-1))))
 function paint(){
  view()
+ window.refreshAnalysis?.()
  if(!t.length)return
  $('setLo').disabled=i>hi;$('setHi').disabled=i<lo
  $('num').value=i+1;$('count').textContent='/ '+t.length;$('seek').value=i
@@ -127,17 +157,52 @@ function paint(){
 }
 function go(n){
  if(!t.length)return
- stop();comparing=false;i=Math.min(t.length-1,Math.max(0,Math.round(n)||0));paint()
+ stop();i=Math.min(t.length-1,Math.max(0,Math.round(n)||0))
+ if(comparing&&locked){release(B);B=shot(i)}else comparing=false
+ paint()
 }
+$('stride').onchange=()=>{$('back').textContent='−'+$('stride').value;$('forward').textContent='+'+$('stride').value}
+on('back',()=>go(i-Number($('stride').value)))
+on('forward',()=>go(i+Number($('stride').value)))
+$('stage').onwheel=e=>{
+ if(!t.length||e.ctrlKey||!e.deltaY)return
+ e.preventDefault();go(i+Math.sign(e.deltaY)*(e.shiftKey?+$('stride').value:1))
+}
+function navigate(dir){
+ const rows=all()
+ if(!rows.length)return
+ const ordered=dir>0?rows:[...rows].reverse()
+ const target=ordered.find(e=>dir*(first(e)-i)>0)||ordered[0]
+ selected=target;go(first(target));list();document.querySelector('.chosen')?.scrollIntoView({block:'nearest'})
+}
+function clearLoop(){if(loopRange)stop();loopRange=null;$('loop').title='循环播放选段，或当前标记前后各 1 秒（L）';$('loop').classList.remove('active');$('loop').textContent='循环'}
+on('loop',()=>{
+ if(loopRange){clearLoop();stop();return}
+ const e=all().find(e=>i>=first(e)&&i<=last(e))
+ let a=lo,b=hi
+ if(e){
+  a=first(e);b=last(e)
+  while(a>0&&t[first(e)]-t[a-1]<=1000)a--
+  while(b<t.length-1&&t[b+1]-t[last(e)]<=1000)b++
+ }
+ if(a>=b)return
+ loopRange=[a,b];$('loop').classList.add('active');$('loop').textContent='停止循环'
+ $('loop').title='F'+(a+1)+' – F'+(b+1)
+ go(a);$('play').click()
+})
 on('prev',()=>go(i-1));on('next',()=>go(i+1))
 $('num').onchange=e=>go(+e.target.value-1)
 $('seek').oninput=e=>go(+e.target.value)
 on('play',()=>{
  if(playing)return stop()
- if(i===t.length-1)i=0
+ if(loopRange&&(i<loopRange[0]||i>=loopRange[1]))i=loopRange[0];else if(i===t.length-1)i=0
  playing=true;comparing=false;$('play').textContent='Ⅱ';paint()
  let due=performance.now()
  function tick(){
+  if(loopRange&&i>=loopRange[1]){
+   due+=Math.max(1,step)/parseFloat($('rate').value)
+   timer=setTimeout(()=>{i=loopRange[0];paint();tick()},Math.max(1,due-performance.now()));return
+  }
   if(i===t.length-1)return stop()
   due+=Math.max(1,t[i+1]-t[i])/parseFloat($('rate').value)
   timer=setTimeout(()=>{i++;paint();tick()},Math.max(1,due-performance.now()))
@@ -216,7 +281,7 @@ on('resetRange',()=>{lo=0;hi=t.length-1;analyze()})
 on('runRange',()=>analyze())
 async function analyze(){
  if(!t.length)return
- const rev=++revision
+ clearLoop();const rev=++revision
  $('pack').disabled=true;$('video').disabled=true
  if(!$('target').checkValidity()||!$('target').value)$('target').value=applied?.fps||30
  rangeView()
@@ -231,7 +296,7 @@ async function analyze(){
 }
 $('target').onchange=$('level').onchange=analyze
 function enabled(){
- for(const k of 'prev next play rate seek num setA setB mark target level pair pack'.split(' '))$(k).disabled=!t.length
+ for(const k of 'dev loop back forward stride prev next play rate seek num setA setB mark target level pair pack'.split(' '))$(k).disabled=!t.length
  $('video').disabled=!t.length
  $('restored').hidden=!restored
  $('region').hidden=$('segment').hidden=!t.length||!!restored
@@ -243,7 +308,8 @@ function busy(msg,cancel){
  document.querySelector('progress').removeAttribute('value');$('busy').showModal()
 }
 $('busy').oncancel=e=>e.preventDefault()
-api.progress(({n,time,duration,exporting,total,packing})=>{
+api.progress(({n,time,duration,exporting,total,packing,analysis})=>{
+ if(analysis){$('detail').textContent=analysis+' · '+n+' / '+total;document.querySelector('progress').value=n/total;return}
  if(packing){$('detail').textContent='正在打包原片、标注视频和 JSON…';document.querySelector('progress').value=n/total;return}
  if(exporting){
   $('detail').textContent='已编码 '+n+' / '+total+' 帧'
@@ -262,7 +328,7 @@ on('open',async()=>{
   if(!result)return
   ;({t,d,id,restored}=result);i=0;lo=0;hi=t.length-1;applied=null;marks=[];events=[];selected=null;comparing=false
   for(const obj of [A,B])if(obj?.src.startsWith('blob:'))URL.revokeObjectURL(obj.src)
-  A=B=null;$('file').textContent=result.name;$('strip').replaceChildren();reset();enabled();await analyze()
+  window.resetAnalysis?.();locked=false;difference=false;$('layout').value='blend';A=B=null;$('file').textContent=result.name;$('strip').replaceChildren();reset();enabled();await analyze()
  }catch(e){if(!e.message.includes('已取消'))alert(e.message)}finally{$('busy').close()}
 })
 on('start',()=>$('open').click())
@@ -291,9 +357,12 @@ on('export',async()=>{
 })
 window.onkeydown=e=>{
  if($('busy').open||e.ctrlKey||e.altKey||e.metaKey)return
- if(['num','target'].includes(e.target.id)){if(e.key==='Enter')e.target.blur();return}
- if(e.target.id==='alpha'&&['ArrowRight','ArrowLeft'].includes(e.key))return
- const key={arrowleft:'prev',arrowright:'next',' ':'play',m:'mark',a:'setA',b:'setB',c:comparing?'single':'compare'}[e.key.toLowerCase()]
+ if(['num','target','filter','anchor'].includes(e.target.id)){if(e.key==='Enter')e.target.blur();return}
+ if(e.target.id==='alpha'&&e.altKey)return
+ if(t.length&&['n','p'].includes(e.key.toLowerCase())){navigate(e.key.toLowerCase()==='n'?1:-1);return}
+ if(e.key==='Escape'){mode(false);return}
+ if(e.repeat&&['m','l',' ','c'].includes(e.key.toLowerCase())){e.preventDefault();return}
+ const key={l:'loop',arrowleft:e.shiftKey?'back':'prev',arrowright:e.shiftKey?'forward':'next',' ':'play',m:'mark',a:'setA',b:'setB',c:comparing?'single':'compare'}[e.key.toLowerCase()]
  if(key){e.preventDefault();$(key).click()}
 }
 enabled();list();view()

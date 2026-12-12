@@ -1,4 +1,4 @@
-FrameLens 1.2 · Windows x64 打包
+FrameLens 1.3 · Windows x64 打包
 
 在 tools/FrameLens 目录打开 PowerShell。使用已有免安装包提供运行环境，将下列路径改为解压后包含 FrameLens.exe 的目录。
 
@@ -6,3 +6,5 @@ FrameLens 1.2 · Windows x64 打包
 
 脚本将 app 中的源码和运行环境一起打包到 dist。重新构建前请先移走旧的 dist 目录。
 本仓库不包含 Electron、FFmpeg 运行时和安装包。仅运行源码请参考 README.md 的开发运行部分。
+
+请复用 v1.3 的 resources 目录。构建脚本会检查 opencv.js 和 trace_processor_shell.exe，避免缺少分析组件。

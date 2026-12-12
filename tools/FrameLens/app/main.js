@@ -86,3 +86,16 @@ ipcMain.handle('pack',async(_,items,options)=>{
   return await job.done
  }finally{job=null}
 })
+ipcMain.handle('flow',async(_,options)=>{
+ if(job||!current)throw Error('请先加载视频，等待当前任务完成')
+ try{
+  job=require('./motion').startFlow(bin,current,options,v=>{if(!win.isDestroyed())win.webContents.send('progress',v)})
+  return await job.done
+ }finally{job=null}
+})
+ipcMain.handle('trace',async()=>{
+ if(!current||job)return
+ const {filePaths:[file]}=await dialog.showOpenDialog(win,{title:'打开 Perfetto Trace',filters:[{name:'Perfetto / Chrome Trace',extensions:['perfetto-trace','trace','pftrace','pb','json','gz','ctrace']},{name:'全部文件',extensions:['*']}]})
+ if(!file)return
+ try{job=require('./trace').loadTrace(file);return await job.done}finally{job=null}
+})

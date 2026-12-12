@@ -5,26 +5,46 @@
 <header><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="#51e1c2" stroke-width="2.7"><path d="M12 4H4v24h8M20 4h8v24h-8"/><path d="M12 10v12l10-6z" fill="#51e1c2" stroke-linejoin="round"/></svg><strong>FrameLens</strong><span class="sep"></span><span id="file">视频逐帧分析</span><div class="spacer"></div><button id="pack" class="primary">导出测试包 ZIP</button><button id="export">截图表格</button><button id="video" class="active">导出标注视频</button><button class="primary" id="open">＋ 打开视频</button></header>
 <main>
 <section>
-<nav><button id="single" class="active">逐帧预览</button><button id="compare">A / B 对比</button><div class="spacer"></div><span id="res"></span><select id="zoom"><option value="1">适应窗口</option><option value="2">放大 2×</option><option value="4">放大 4×</option></select></nav>
-<div id="stage"><div id="layer"><img id="base"><img id="over"></div>
+<nav><button id="single" class="active">逐帧预览</button><button id="compare">A / B 对比</button><button id="dev" disabled>开发分析</button><div class="spacer"></div><span id="res"></span><select id="zoom"><option value="1">适应窗口</option><option value="2">放大 2×</option><option value="4">放大 4×</option></select></nav>
+<div id="stage"><div id="layer"><div class="pane"><img id="base"></div><div class="pane"><img id="over"></div><div id="roi" hidden></div></div>
 <div id="welcome"><svg width="84" height="65" viewBox="0 0 84 65" fill="none" stroke="#51e1c2" stroke-width="2"><rect x="4" y="12" width="59" height="45" rx="6" opacity=".3"/><rect x="15" y="5" width="64" height="46" rx="6" fill="#162a2a"/><path d="M22 29h12l5-9 7 18 7-24 6 15h13"/></svg><h2>定位动画卡顿</h2><p>打开一段视频，检查时间间隔与重复画面</p><button id="start" class="primary">选择视频文件</button><button id="pictures">对比两张图片</button></div>
-<div id="tag" hidden></div></div>
-<div id="blend" hidden><button id="loadA">导入 A</button><span id="left"></span><input type="range" min="0" max="100" value="50" id="alpha"><span id="right"></span><button id="loadB">导入 B</button><button id="diff">差值</button></div>
+<div id="divider" hidden></div><div id="tag" hidden></div></div>
+<div id="blend" hidden><select id="layout" title="对比方式"><option value="blend">透明叠加</option><option value="wipe">滑动擦除</option><option value="side">左右并排</option></select><button id="loadA">导入 A</button><span id="left"></span><input type="range" min="0" max="100" value="50" id="alpha"><span id="right"></span><button id="loadB">导入 B</button><button id="diff">差值</button><button id="swap" title="交换 A 和 B">交换</button><button id="pin" title="固定 A，前后移动 B">锁 A</button></div>
 <div id="metrics"><div>当前帧 <input id="num" type="number" min="1" value="1"><small id="count">/ —</small></div><div>时间戳 <b id="stamp">--:--:--.---</b></div><div>帧间隔 <b id="delta">—</b></div><div title="1000 ÷ 与上一帧的时间差（毫秒）">瞬时 FPS <b id="fps">—</b></div><div>平均 FPS <b id="avg">—</b></div></div>
 <div id="track"><div id="segment" hidden><span>分析区间</span><button id="setLo" title="用当前帧设起点">设起点</button><span id="bounds"></span><button id="setHi" title="用当前帧设终点">设终点</button><button id="resetRange">全片</button><div class="spacer"></div><button id="runRange" class="active">分析选段</button></div>
 <div id="rail"><canvas id="wave"></canvas><div id="region" hidden><button id="lo" aria-label="拖动起点" title="拖动起点"></button><button id="hi" aria-label="拖动终点" title="拖动终点"></button></div></div><input type="range" min="0" max="1" value="0" id="seek"></div>
-<div id="controls"><button id="prev" title="上一帧 ←">❮</button><button class="primary" id="play" title="播放 / 暂停（空格）">▶</button><button id="next" title="下一帧 →">❯</button>
-<select id="rate"><option>0.1×</option><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>2×</option></select><div class="spacer"></div>
+<div id="controls"><button id="back" title="Shift + ←">−10</button><button id="prev" title="上一帧 ←">❮</button><button class="primary" id="play" title="播放 / 暂停（空格）">▶</button><button id="next" title="下一帧 →">❯</button>
+<button id="forward" title="Shift + →">+10</button><select id="stride" title="跳帧步长"><option>5</option><option selected>10</option><option>30</option><option>60</option><option>100</option></select><select id="rate"><option>0.1×</option><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>2×</option></select><button id="loop" title="循环播放选段，或当前标记前后各 1 秒（L）">循环</button><div class="spacer"></div>
 <button id="setA">设为 A</button><button id="setB">设为 B</button><button id="mark">＋ 标记当前帧</button></div>
 <div id="strip"></div>
 </section>
-<aside><div class="heading">卡顿标记 <span id="total">0</span><div class="spacer"></div><button id="pair">对比相邻帧</button></div>
+<aside id="markers"><div class="heading">卡顿标记 <span id="total">0</span><div class="spacer"></div><button id="pair">对比相邻帧</button></div>
 <div id="restored" hidden>已恢复视频内的标记 · 红框已写入画面</div><div class="settings"><label>动画帧率 FPS<input type="number" id="target" min="1" max="1000" step="any" value="30"></label>
 <label>相似判定<select id="level"><option value=".08">严格</option><option value=".45" selected>标准</option><option value="1.5">宽松</option></select></label></div>
 <div id="cadence">拖动波形两端选取分析区间</div><div class="legend"><i></i>间隔异常 <i></i>疑似停帧 <i></i>手动标记</div>
 <div id="list"></div>
-<footer>← / → 逐帧　空格 播放　M 标记<br>A / B 取帧　C 切换对比　双击画面复位<br>时间与帧率仅反映视频，疑点需人工复核。</footer></aside>
+<footer>← / → 逐帧　Shift 跳帧　M 标记<br>P / N 切标记　A / B 取帧　C 对比<br>时间与帧率仅反映视频，疑点需人工复核。</footer></aside>
+<aside id="analysis" hidden>
+<div class="heading">开发分析<div class="spacer"></div><button id="closeDev">返回标记</button></div>
+<div class="tools"><button id="motionTab" class="active">光流</button><button id="traceTab">Perfetto</button></div>
+<div id="motionPanel">
+<div class="tools"><button id="selectRoi">框选目标</button><button id="whole">全画面</button><button class="primary" id="flow">分析选段</button></div>
+<div id="area">全画面 · 建议框选单一运动目标</div>
+<div id="motionHint">选择时间区间后点击分析。方向以向右为 0°，顺时针增加。</div>
+<canvas id="speeds" hidden></canvas><div id="motionStats"></div><button id="saveFlow" hidden>导出逐帧 CSV</button>
+<div id="anomalies"></div>
+</div>
+<div id="tracePanel" hidden>
+<div class="tools"><button id="loadTrace" class="primary">导入 Trace</button><button id="unload">清除</button></div>
+<div id="traceInfo">支持 Perfetto 原生文件和 Chrome Trace JSON。请使用同一次测试的录屏与抓取。</div>
+<div id="sync" hidden>
+<label>当前帧对应 Trace 相对时间（ms）<div class="tools"><input id="anchor" type="number" step="any" min="0" value="0"><button id="align">对齐当前帧</button></div></label>
+<div id="aligned"></div>
+<input id="filter" type="search" placeholder="筛选线程或事件，如 UnityMain">
+<div class="tools"><select id="traceKind"><option value="all">全部事件</option><option value="slice">切片</option><option value="cpu">CPU 调度</option></select><select id="span"><option value="0">当前帧</option><option value="50">±50 ms</option><option value="250" selected>±250 ms</option><option value="1000">±1 s</option></select></div>
+<canvas id="bars" hidden title="上方为切片，下方为 CPU 调度。点击跳转，亮色区为当前帧"></canvas><div id="traceNow"></div><div id="traceRows"></div>
+</div></div></aside>
 </main>
 <input hidden type="file" id="picker" accept="image/png,image/jpeg,image/webp,image/bmp">
 <dialog id="busy"><h3 id="status">选择文件</h3><progress></progress><p id="detail"></p><button id="cancel">取消分析</button></dialog>
-<script src="ui.js"></script></body></html>
+<script src="ui.js"></script><script src="analysis.js"></script></body></html>

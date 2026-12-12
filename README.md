@@ -6,7 +6,7 @@
 
 | 工具 | 用途 | 技术栈 |
 | --- | --- | --- |
-| [FrameLens](tools/FrameLens/) | 视频逐帧检查、动画停帧分析、画面对比和测试报告导出 | Electron / FFmpeg |
+| [FrameLens](tools/FrameLens/) | 逐帧对比、卡顿标注、光流分析与 Perfetto 时间关联 | Electron / FFmpeg / OpenCV |
 
 ## 目录约定
 

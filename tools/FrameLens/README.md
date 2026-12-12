@@ -2,6 +2,13 @@
 
 基于 Electron 和 FFmpeg 的本地视频逐帧分析工具，用于复核动画卡顿、对比相邻帧和导出问题截图。
 
+## v1.3 · 逐帧预览与开发分析
+
+测试人员按 M 一键标记。开发人员用 Shift + 方向键跳帧，P / N 切换标记，L 循环播放。选择“锁 A”固定基准帧，再逐帧移动 B。支持透明叠加、滑动擦除、左右并排及差值。
+
+- 光流（实验功能）支持固定区域、位移、方向、逐帧速度、周期速度、加速度、反向提示和 CSV 导出。
+- Perfetto（实验功能）用可识别的共同事件做单点校时，联动查看视频帧、切片和 CPU 调度。详见 [操作说明和限制](README.txt)。
+
 ## 开发运行
 
 以下命令从仓库根目录开始。Windows 上先将 FrameLens 免安装包中的 `resources/ffmpeg.exe` 复制到 `tools/FrameLens/ffmpeg.exe`。Linux 使用 PATH 中的 ffmpeg。导出视频需支持 libopenh264 和 drawtext。
@@ -12,9 +19,13 @@ npm install
 npm start
 ```
 
+OpenCV.js 通过 npm 安装。Windows 源码模式请将 v1.3 免安装包中的 `resources/trace_processor_shell.exe` 放在与 ffmpeg.exe 相同的目录。Linux 请将 Perfetto Trace Processor v59.1 的 trace_processor_shell 加入 PATH。只有导入 Trace 时才需要它。
+
 运行测试前，切换到 `tools/FrameLens/`。
 
 ## 验证
+
+运行 `node analysis-test.cjs` 检查运动统计和 Trace 解析。传入 OpenCV.js 路径可同时检查合成图像位移，例如 `node analysis-test.cjs ./app/node_modules/@techstark/opencv-js/dist/opencv.js`。
 
 打开 demo.mp4。默认阈值下应检测到 F15 至 F25 的重复画面，以及 F40 到 F41 的 200 ms 间隔。F26 是恢复变化的帧。
 
@@ -22,7 +33,7 @@ npm start
 
 ## Windows 打包
 
-使用已有免安装包作为运行时，在 `tools/FrameLens/` 目录用 PowerShell 执行 `.\build.ps1 -Runtime 'D:\tools\FrameLens'`。输出在 dist 目录。详见 [构建说明](BUILD.txt) 和 [使用说明](README.txt)。
+使用 v1.3 免安装包作为运行时，在 `tools/FrameLens/` 目录用 PowerShell 执行 `.\build.ps1 -Runtime 'D:\tools\FrameLens'`。输出在 dist 目录。详见 [构建说明](BUILD.txt) 和 [使用说明](README.txt)。
 
 ## FrameLens 1.2 · 区间分析与 ZIP 测试包
 

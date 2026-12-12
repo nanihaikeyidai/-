@@ -58,7 +58,7 @@ function pack(bin,s,dest,items,options,progress){
  const source='original'+path.extname(s.file).toLowerCase()
  const tmp=dest+'.'+crypto.randomUUID()+'.tmp',marked=path.join(s.dir,'marked.mp4')
  const report=hashes=>({
-  version:'1.2',createdAt:new Date().toISOString(),frameBase:1,timeOrigin:'first video frame',sha256:hashes,
+  version:'1.3',createdAt:new Date().toISOString(),frameBase:1,timeOrigin:'first video frame',sha256:hashes,
   video:{name:s.name,file:source,bytes:s.size,frames:t.length,...s.info,lastTimestampMs:t.at(-1),averageFps:t.at(-1)>0?(t.length-1)*1000/t.at(-1):null,alreadyAnnotated:!!s.restored},
   analysis:settings?{start:at(settings.lo),end:at(settings.hi),animationFps:settings.fps,animationPeriodMs:settings.period,medianVideoFrameMs:settings.step,typicalVideoFps:settings.step?1000/settings.step:null,allowedSameFrames:settings.maxFrames,toleranceMs:settings.tolerance,grayDifferenceThreshold:settings.threshold}:null,
   markerCount:rows.length,markers:rows.map((e,i)=>({id:i+1,type:e.type,redStart:at(e.first),redEnd:at(e.end),compareA:at(e.a),compareB:at(e.b),redFrameCount:e.end-e.first+1,intervalOrHoldMs:+e.ms.toFixed(3),
