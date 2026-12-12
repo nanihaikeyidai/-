@@ -23,10 +23,16 @@ app.on('window-all-closed',()=>{
  if(current)try{fs.rmSync(current.dir,{recursive:true,force:true})}catch{}
  app.quit()
 })
-ipcMain.handle('open',async()=>{
+const extensions=['mp4','mov','mkv','avi','webm','m4v','ts','flv']
+ipcMain.handle('open',async(_,file)=>{
  if(job)return
- const {filePaths:[file]}=await dialog.showOpenDialog(win,{filters:[{name:'视频',extensions:['mp4','mov','mkv','avi','webm','m4v','ts','flv']}]})
- if(!file)return
+ if(file===undefined){
+  const result=await dialog.showOpenDialog(win,{filters:[{name:'视频',extensions}]})
+  file=result.filePaths[0]
+  if(!file)return
+ }
+ if(typeof file!=='string'||!path.isAbsolute(file)||!extensions.includes(path.extname(file).slice(1).toLowerCase())||!fs.statSync(file).isFile())
+  throw Error('请拖入一个本地视频文件')
  let dir=fs.mkdtempSync(path.join(app.getPath('temp'),'FrameLens-'))
  try{
   job=scan(bin,file,dir,v=>{if(!win.isDestroyed())win.webContents.send('progress',v)})

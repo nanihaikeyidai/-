@@ -320,11 +320,34 @@ api.progress(({n,time,duration,exporting,total,packing,analysis})=>{
  if(duration)document.querySelector('progress').value=Math.min(1,time/duration)
 })
 on('cancel',()=>api.cancel())
-on('open',async()=>{
- if(all().length&&!confirm('打开新视频会清空当前标记。继续吗？'))return
+const hideDrop=()=>{$('dropHint').hidden=true}
+window.addEventListener('dragover',e=>{
+ e.preventDefault()
+ if(!e.dataTransfer.types.includes('Files'))return
+ e.dataTransfer.dropEffect=$('busy').open?'none':'copy'
+ $('dropHint').hidden=$('busy').open
+})
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)hideDrop()})
+window.addEventListener('dragend',hideDrop)
+window.addEventListener('blur',hideDrop)
+window.addEventListener('drop',e=>{
+ e.preventDefault()
+ hideDrop()
+ if($('busy').open)return
+ const files=e.dataTransfer.files
+ if(!files.length)return
+ if(files.length!==1)return alert('请一次拖入一个视频文件。')
+ if(!/\.(mp4|mov|mkv|avi|webm|m4v|ts|flv)$/i.test(files[0].name))
+  return alert('请拖入 MP4、MOV、MKV、AVI、WebM、M4V、TS 或 FLV 视频。')
+ openVideo(files[0])
+})
+on('open',()=>openVideo())
+async function openVideo(file){
+ if($('busy').open)return
+ if((file?marks:all()).length&&!confirm('打开新视频会清空当前标记。继续吗？'))return
  busy('正在解码并分析视频…',true)
  try{
-  const result=await api.open()
+  const result=await api.open(file)
   if(!result)return
   ;({t,d,id,restored}=result);i=0;lo=0;hi=t.length-1;applied=null;marks=[];events=[];selected=null;comparing=false
   for(const obj of [A,B])if(obj?.src.startsWith('blob:'))URL.revokeObjectURL(obj.src)
@@ -350,7 +373,7 @@ on('open',async()=>{
    else go(lo)
   }
  }catch(e){if(!e.message.includes('已取消'))alert(e.message)}finally{$('busy').close()}
-})
+}
 on('start',()=>$('open').click())
 on('pack',async()=>{
  stop()

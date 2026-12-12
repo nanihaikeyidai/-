@@ -28,10 +28,10 @@
  window.api={
   frame:(id,n)=>'frame/'+id+'/'+n,
   progress:f=>{notify=f},
-  async open(){
-   const existing=initial
+  async open(dropped){
+   const existing=initial&&!dropped
    initial=false
-   const file=existing?null:await pick('.mp4,.m4v,.mov,.mkv,.avi,.ts,.flv,.webm')
+   const file=existing?null:dropped??await pick('.mp4,.m4v,.mov,.mkv,.avi,.ts,.flv,.webm')
    if(!existing&&!file)return
    const result=await task(existing?'current':'open',null,file)
    video=result.id
@@ -64,7 +64,7 @@
    badge.title='导出目录 '+state.output+'。刷新会丢失尚未导出的修改。'
    badge.style.cssText='color:#57e4c4;white-space:nowrap'
    document.querySelector('header strong').after(badge)
-   document.querySelector('#welcome p').textContent='文件只在本机处理 · 保持命令行窗口运行'
+   document.querySelector('#welcome p').textContent='拖入视频即可分析 · 文件只在本机处理'
    if(state.available){initial=true;document.getElementById('open').click()}
   }catch(e){alert(e.message)}
  })

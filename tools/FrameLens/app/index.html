@@ -7,7 +7,7 @@
 <section>
 <nav><button id="single" class="active">逐帧预览</button><button id="compare">A / B 对比</button><button id="dev" disabled>开发分析</button><div class="spacer"></div><span id="res"></span><select id="zoom"><option value="1">适应窗口</option><option value="2">放大 2×</option><option value="4">放大 4×</option></select></nav>
 <div id="stage"><div id="layer"><div class="pane"><img id="base"></div><div class="pane"><img id="over"></div><div id="roi" hidden></div></div>
-<div id="welcome"><svg width="84" height="65" viewBox="0 0 84 65" fill="none" stroke="#51e1c2" stroke-width="2"><rect x="4" y="12" width="59" height="45" rx="6" opacity=".3"/><rect x="15" y="5" width="64" height="46" rx="6" fill="#162a2a"/><path d="M22 29h12l5-9 7 18 7-24 6 15h13"/></svg><h2>定位动画卡顿</h2><p>打开一段视频，检查时间间隔与重复画面</p><button id="start" class="primary">选择视频文件</button><button id="pictures">对比两张图片</button></div>
+<div id="welcome"><svg width="84" height="65" viewBox="0 0 84 65" fill="none" stroke="#51e1c2" stroke-width="2"><rect x="4" y="12" width="59" height="45" rx="6" opacity=".3"/><rect x="15" y="5" width="64" height="46" rx="6" fill="#162a2a"/><path d="M22 29h12l5-9 7 18 7-24 6 15h13"/></svg><h2>定位动画卡顿</h2><p>直接拖入视频，或点击下方按钮选择文件</p><button id="start" class="primary">选择视频文件</button><button id="pictures">对比两张图片</button></div>
 <div id="divider" hidden></div><div id="tag" hidden></div></div>
 <div id="blend" hidden><select id="layout" title="对比方式"><option value="blend">透明叠加</option><option value="wipe">滑动擦除</option><option value="side">左右并排</option></select><button id="loadA">导入 A</button><span id="left"></span><input type="range" min="0" max="100" value="50" id="alpha"><span id="right"></span><button id="loadB">导入 B</button><button id="diff">差值</button><button id="swap" title="交换 A 和 B">交换</button><button id="pin" title="固定 A，前后移动 B">锁 A</button></div>
 <div id="metrics"><div>当前帧 <input id="num" type="number" min="1" value="1"><small id="count">/ —</small></div><div>时间戳 <b id="stamp">--:--:--.---</b></div><div>帧间隔 <b id="delta">—</b></div><div title="1000 ÷ 与上一帧的时间差（毫秒）">瞬时 FPS <b id="fps">—</b></div><div>平均 FPS <b id="avg">—</b></div></div>
@@ -46,5 +46,6 @@
 </div></div></aside>
 </main>
 <input hidden type="file" id="picker" accept="image/png,image/jpeg,image/webp,image/bmp">
+<div id="dropHint" hidden><b>松开鼠标，导入视频</b></div>
 <dialog id="busy"><h3 id="status">选择文件</h3><progress></progress><p id="detail"></p><button id="cancel">取消分析</button></dialog>
 <script src="ui.js"></script><script src="analysis.js"></script></body></html>
