@@ -1,5 +1,5 @@
 const {app,BrowserWindow,ipcMain,dialog,protocol,net}=require('electron')
-const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),{scan,detect}=require('./scan')
+const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),{scan}=require('./scan')
 let win,job,current,id=0
 const {encode,recover}=require('./video')
 const bin=process.platform==='win32'?path.join(__dirname,'..','ffmpeg.exe'):'ffmpeg'
@@ -30,16 +30,16 @@ ipcMain.handle('open',async()=>{
  let dir=fs.mkdtempSync(path.join(app.getPath('temp'),'FrameLens-'))
  try{
   job=scan(bin,file,dir,v=>{if(!win.isDestroyed())win.webContents.send('progress',v)})
-  const {t,d}=await job.done
+  const {t,d,info}=await job.done
   const {size,mtimeMs:mtime}=fs.statSync(file)
   const restored=recover(file,t.length)
   if(current)remove(current.dir)
-  current={t,d,dir,file,size,mtime,restored,id:++id,name:path.basename(file)}
+  current={t,d,info,dir,file,size,mtime,restored,id:++id,name:path.basename(file)}
   return {t,d,id,name:current.name,restored}
  }catch(e){remove(dir);throw e}finally{job=null}
 })
 ipcMain.handle('cancel',()=>job?.stop())
-ipcMain.handle('detect',(_,hold,level)=>current&&detect(current.t,current.d,hold,level))
+ipcMain.handle('detect',(_,options)=>current&&require('./segment').analyze(current.t,current.d,options))
 ipcMain.handle('save',async(_,events)=>{
  const s=current
  if(!s||!Array.isArray(events)||!events.length)return
@@ -71,6 +71,18 @@ ipcMain.handle('video',async(_,items)=>{
  if(dest!==filePath&&fs.existsSync(dest))throw Error('同名文件已存在，请换一个文件名。')
  try{
   job=encode(bin,s,dest,items,v=>{if(!win.isDestroyed())win.webContents.send('progress',v)})
+  return await job.done
+ }finally{job=null}
+})
+ipcMain.handle('pack',async(_,items,options)=>{
+ const s=current
+ if(!s||job)return
+ const {filePath}=await dialog.showSaveDialog(win,{title:'保存测试包',defaultPath:path.parse(s.name).name+'-FrameLens.zip',filters:[{name:'ZIP 测试包',extensions:['zip']}]})
+ if(!filePath)return
+ const dest=/\.zip$/i.test(filePath)?filePath:filePath+'.zip'
+ if(dest!==filePath&&fs.existsSync(dest))throw Error('同名文件已存在，请换一个文件名。')
+ try{
+  job=require('./pack').pack(bin,s,dest,items,options,v=>{if(!win.isDestroyed())win.webContents.send('progress',v)})
   return await job.done
  }finally{job=null}
 })

@@ -1,22 +1,6 @@
 const fs=require('fs'),path=require('path'),{spawn}=require('child_process')
-function detect(t,d,hold=80,threshold=.45){
- const median=a=>a.sort((a,b)=>a-b)[a.length>>1]
- const dt=t.map((v,i)=>i?v-t[i-1]:0), step=median(dt.filter(v=>v>0))||0, events=[]
- for(let i=1;i<t.length;i++){
-  if(step && dt[i]>step*1.6)events.push({a:i-1,b:i,type:'时间间隔',ms:dt[i]})
-  if(dt[i]<=0)events.push({a:i-1,b:i,type:'时间戳异常',ms:dt[i]})
- }
- for(let i=1;i<t.length;){
-  if(d[i]>threshold){i++;continue}
-  let start=i-1
-  while(i<t.length && d[i]<=threshold)i++
-  const ms=t[i-1]-t[start]+step
-  if(ms>=hold-.01 && (d[start]>threshold||d[i]>threshold))
-   events.push({a:start,b:Math.min(i,t.length-1),end:i-1,ms,type:'疑似停帧'})
- }
- return {step,events:events.sort((a,b)=>a.a-b.a)}
-}
 function scan(bin,file,dir,progress){
+ const info={}
  const args=['-hide_banner','-nostdin','-nostats','-loglevel','info','-protocol_whitelist','file','-format_whitelist','mov,matroska,webm,avi,mpegts,flv,mpeg,mov,mp4,m4a,3gp,3g2,mj2','-i',file,
  '-filter_complex',"[0:V:0]settb=1/1000000,setpts=PTS-STARTPTS,showinfo=checksum=0,split=2[main][tmp];[tmp]scale=160:90:flags=area,format=gray[g]",
  '-map','[main]','-fps_mode','passthrough','-c:v','mjpeg','-threads','3','-q:v','2','-pix_fmt','yuvj444p','-start_number','0','-f','image2','%08d.jpg',
@@ -29,6 +13,11 @@ function scan(bin,file,dir,progress){
   err=(err+s).slice(-1000)
   let lines=(tail+s).split(/\r?\n/);tail=lines.pop()
   for(const line of lines){
+   if(!info.codec&&line.includes('Video:'))info.codec=line.match(/Video:\s*(\w+)/)?.[1]
+   if(!info.width&&line.includes('showinfo')){
+    const sz=line.match(/\bs:(\d+)x(\d+)/)
+    if(sz){info.width=+sz[1];info.height=+sz[2]}
+   }
    let m=line.match(/showinfo.*?\bn:\s*(\d+)\s+pts:\s*(-?\d+)/)
    if(m){t[+m[1]]=+m[2]/1000;continue}
    m=line.match(/Duration: (\d+):(\d+):([\d.]+)/)
@@ -56,9 +45,9 @@ function scan(bin,file,dir,progress){
    if(reason)return reject(Error(reason))
    if(code||!d.length||t.length!==d.length||t.includes(undefined)||fs.readdirSync(dir).length!==t.length)
     return reject(Error('无法完整解码视频，请检查格式、磁盘空间或文件完整性。\n'+err))
-   resolve({t,d})
+   resolve({t,d,info:{...info,durationMs:duration||null}})
   })
  })
  return {stop,done}
 }
-module.exports={scan,detect}
+module.exports={scan}

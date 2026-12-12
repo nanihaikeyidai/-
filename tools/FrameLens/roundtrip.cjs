@@ -1,5 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const {scan,detect}=require('./app/scan'),{encode,recover}=require('./app/video')
+const {scan}=require('./app/scan'),{encode,recover}=require('./app/video')
+const {analyze}=require('./app/segment')
 const root=fs.mkdtempSync(path.join(require('os').tmpdir(),'FrameLens-test-'))
 const bin=process.argv[2]?path.resolve(process.argv[2]):process.platform==='win32'?path.join(__dirname,'ffmpeg.exe'):'ffmpeg'
 async function read(file){
@@ -11,7 +12,7 @@ async function read(file){
 async function run(){
  const s=await read(path.join(__dirname,'demo.mp4'))
  const dest=path.join(root,'标注 视频.mp4')
- const rows=detect(s.t,s.d).events
+ const rows=analyze(s.t,s.d,{lo:0,hi:s.t.length-1,fps:30,threshold:.45}).events
  rows.push({type:'手动标记',a:73,b:74,ms:s.t[74]-s.t[73]})
  await encode(bin,s,dest,rows,()=>{}).done
  const out=await read(dest)

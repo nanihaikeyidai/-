@@ -39,3 +39,15 @@ dialog:not([open]){display:none}dialog{width:410px;padding:24px}dialog::backdrop
 .thumb.flagged{box-shadow:0 0 0 2px #ff3434}
 #file{min-width:0}
 #tag{max-width:70%}
+#segment{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:0 0 7px}
+#segment button{padding:3px 8px;font-size:12px}
+#bounds{color:var(--mint);font:12px Consolas,monospace;white-space:nowrap}
+#rail{position:relative}
+#region{position:absolute;inset:0;pointer-events:none;border-block:1px solid #57e4c4aa;background:#57e4c415}
+#region button{position:absolute;top:-1px;height:33px;pointer-events:auto;cursor:ew-resize;touch-action:none;width:12px;padding:0;border-radius:3px;background:var(--mint);border:none}
+#region button::after{content:"";display:block;height:13px;border-inline:1px solid #15584e;width:2px;margin:auto}
+#lo{right:100%}#hi{left:100%}
+#target{width:100px;cursor:text;padding:6px 8px}
+#cadence{font-size:12px;white-space:pre-line;color:#a1c9cc;padding:10px 16px 0;line-height:1.6}
+.legend{padding:10px 16px}
+@media(max-height:760px){#segment{padding-bottom:4px}footer{display:none}#strip{height:63px}}
