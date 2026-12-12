@@ -1,6 +1,7 @@
 const {app,BrowserWindow,ipcMain,dialog,protocol,net}=require('electron')
 const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),{scan,detect}=require('./scan')
 let win,job,current,id=0
+const {encode,recover}=require('./video')
 const bin=process.platform==='win32'?path.join(__dirname,'..','ffmpeg.exe'):'ffmpeg'
 const frame=(s,i)=>path.join(s.dir,String(i).padStart(8,'0')+'.jpg')
 const remove=dir=>fs.rm(dir,{recursive:true,force:true,maxRetries:5},()=>{})
@@ -30,9 +31,11 @@ ipcMain.handle('open',async()=>{
  try{
   job=scan(bin,file,dir,v=>{if(!win.isDestroyed())win.webContents.send('progress',v)})
   const {t,d}=await job.done
+  const {size,mtimeMs:mtime}=fs.statSync(file)
+  const restored=recover(file,t.length)
   if(current)remove(current.dir)
-  current={t,d,dir,id:++id,name:path.basename(file)}
-  return {t,d,id,name:current.name}
+  current={t,d,dir,file,size,mtime,restored,id:++id,name:path.basename(file)}
+  return {t,d,id,name:current.name,restored}
  }catch(e){remove(dir);throw e}finally{job=null}
 })
 ipcMain.handle('cancel',()=>job?.stop())
@@ -58,4 +61,16 @@ ipcMain.handle('save',async(_,events)=>{
  await fs.promises.writeFile(path.join(dest,'frames.csv'),'\ufeff帧,相对PTS_ms,间隔_ms,瞬时FPS,灰度平均差\n'+s.t.map((v,i)=>{const dt=v-s.t[i-1];return [i+1,v,i?dt.toFixed(3):'',dt>0?(1000/dt).toFixed(3):'',s.d[i].toFixed(5)].join(',')}).join('\n'))
  await fs.promises.writeFile(path.join(dest,'source.txt'),s.name)
  return dest
+})
+ipcMain.handle('video',async(_,items)=>{
+ const s=current
+ if(!s||job)return
+ const {filePath}=await dialog.showSaveDialog(win,{title:'导出标注视频',defaultPath:path.parse(s.name).name+'-标注.mp4',filters:[{name:'MP4 视频',extensions:['mp4']}]})
+ if(!filePath)return
+ const dest=/\.mp4$/i.test(filePath)?filePath:filePath+'.mp4'
+ if(dest!==filePath&&fs.existsSync(dest))throw Error('同名文件已存在，请换一个文件名。')
+ try{
+  job=encode(bin,s,dest,items,v=>{if(!win.isDestroyed())win.webContents.send('progress',v)})
+  return await job.done
+ }finally{job=null}
 })

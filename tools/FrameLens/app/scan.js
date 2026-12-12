@@ -12,7 +12,7 @@ function detect(t,d,hold=80,threshold=.45){
   while(i<t.length && d[i]<=threshold)i++
   const ms=t[i-1]-t[start]+step
   if(ms>=hold-.01 && (d[start]>threshold||d[i]>threshold))
-   events.push({a:start,b:Math.min(i,t.length-1),ms,type:'疑似停帧'})
+   events.push({a:start,b:Math.min(i,t.length-1),end:i-1,ms,type:'疑似停帧'})
  }
  return {step,events:events.sort((a,b)=>a.a-b.a)}
 }

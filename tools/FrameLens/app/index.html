@@ -2,7 +2,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' frame: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <title>FrameLens · 逐帧分析</title><link rel="stylesheet" href="ui.css"></head>
 <body>
-<header><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="#51e1c2" stroke-width="2.7"><path d="M12 4H4v24h8M20 4h8v24h-8"/><path d="M12 10v12l10-6z" fill="#51e1c2" stroke-linejoin="round"/></svg><strong>FrameLens</strong><span class="sep"></span><span id="file">视频逐帧分析</span><div class="spacer"></div><button id="export">导出标记与截图</button><button class="primary" id="open">＋ 打开视频</button></header>
+<header><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="#51e1c2" stroke-width="2.7"><path d="M12 4H4v24h8M20 4h8v24h-8"/><path d="M12 10v12l10-6z" fill="#51e1c2" stroke-linejoin="round"/></svg><strong>FrameLens</strong><span class="sep"></span><span id="file">视频逐帧分析</span><div class="spacer"></div><button id="export">导出截图表格</button><button id="video" class="active">导出标注视频</button><button class="primary" id="open">＋ 打开视频</button></header>
 <main>
 <section>
 <nav><button id="single" class="active">逐帧预览</button><button id="compare">A / B 对比</button><div class="spacer"></div><span id="res"></span><select id="zoom"><option value="1">适应窗口</option><option value="2">放大 2×</option><option value="4">放大 4×</option></select></nav>
@@ -18,7 +18,7 @@
 <div id="strip"></div>
 </section>
 <aside><div class="heading">卡顿标记 <span id="total">0</span><div class="spacer"></div><button id="pair">对比相邻帧</button></div>
-<div class="settings"><label>停帧时长<select id="hold"><option value="40">≥ 40 ms</option><option value="60">≥ 60 ms</option><option value="80" selected>≥ 80 ms</option><option value="120">≥ 120 ms</option><option value="200">≥ 200 ms</option></select></label>
+<div id="restored" hidden>已恢复视频内的标记 · 红框已写入画面</div><div class="settings"><label>停帧时长<select id="hold"><option value="40">≥ 40 ms</option><option value="60">≥ 60 ms</option><option value="80" selected>≥ 80 ms</option><option value="120">≥ 120 ms</option><option value="200">≥ 200 ms</option></select></label>
 <label>相似判定<select id="level"><option value=".08">严格</option><option value=".45" selected>标准</option><option value="1.5">宽松</option></select></label></div>
 <div class="legend"><i></i>间隔异常 <i></i>疑似停帧 <i></i>手动标记</div>
 <div id="list"></div>

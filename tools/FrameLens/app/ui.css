@@ -34,3 +34,8 @@ input[type=range]{accent-color:var(--mint);cursor:pointer;margin:0;width:100%;he
 footer{font-size:12px;line-height:2;color:var(--muted);border-top:1px solid var(--edge);padding:12px 16px}
 dialog:not([open]){display:none}dialog{width:410px;padding:24px}dialog::backdrop{background:#03070bc9}progress{width:100%;accent-color:var(--mint)}dialog p{font-size:13px}
 @media(max-height:760px){#strip{height:70px}nav,#controls,#blend,#metrics{padding-block:6px}header{height:54px}main{height:calc(100vh - 54px);padding:9px}}
+#restored{color:var(--mint);padding:0 15px 12px;font-size:12px}
+#stage.flagged::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 5px #ff2929;pointer-events:none}
+.thumb.flagged{box-shadow:0 0 0 2px #ff3434}
+#file{min-width:0}
+#tag{max-width:70%}

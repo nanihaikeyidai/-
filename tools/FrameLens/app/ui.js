@@ -2,6 +2,9 @@
 const $=id=>document.getElementById(id), on=(id,fn)=>$(id).onclick=fn
 let t=[],d=[],id=0,i=0,events=[],marks=[],selected=null,comparing=false,playing=false,timer,step=0
 let A=null,B=null,which='A',difference=false,x=0,y=0,drag=null
+let restored=null,red=new Uint8Array()
+const first=e=>e.type==='疑似停帧'?e.a:e.b
+const last=e=>e.end??e.b
 const url=n=>'frame://cache/'+id+'/'+n
 const shot=n=>({src:url(n),name:'F'+(n+1)})
 const fmt=ms=>new Date(Math.round(ms)).toISOString().slice(11,23)
@@ -35,7 +38,12 @@ function blend(){
 }
 $('alpha').oninput=blend
 on('diff',()=>{difference=!difference;blend()})
+function borders(){
+ $('stage').classList.toggle('flagged',!comparing&&!!red[i]&&!restored?.some(e=>first(e)<=i&&i<=last(e)))
+ for(const [j,el] of [...$('strip').children].entries())el.classList.toggle('flagged',!!red[Number(el.lastChild.textContent.slice(1))-1])
+}
 function view(){
+ borders()
  $('welcome').hidden=!!t.length||comparing
  $('blend').hidden=!comparing
  $('single').classList.toggle('active',!comparing)
@@ -92,7 +100,7 @@ function wave(){
   let v=Math.min(31,2+Math.sqrt(d[n])*5)
   ctx.fillRect(pos(n),h-v,Math.max(1,w/t.length),v)
  }
- for(let e of all()){ctx.fillStyle=tone(e);ctx.fillRect(pos(e.a),0,Math.max(3,pos(e.b)-pos(e.a)),h)}
+ for(let e of all()){ctx.fillStyle=tone(e);ctx.fillRect(pos(first(e)),0,Math.max(3,pos(last(e))-pos(first(e))),h)}
 }
 window.onresize=()=>{wave();transform()}
 on('wave',e=>go(Math.round(e.offsetX/$('wave').clientWidth*(t.length-1))))
@@ -111,7 +119,7 @@ function paint(){
   const n=start+j
   let el=strip.children[j]
   if(!el){el=document.createElement('button');el.innerHTML='<img><span></span>';strip.append(el)}
-  el.className='thumb'+(n===i?' active':'')
+  el.className='thumb'+(n===i?' active':'')+(red[n]?' flagged':'')
   source(el.firstChild,url(n));el.lastChild.textContent='F'+(n+1)
   el.title=fmt(t[n]);el.onclick=()=>go(n)
  }
@@ -137,6 +145,9 @@ on('play',()=>{
 })
 function list(){
  const items=all(),box=$('list')
+ red=new Uint8Array(t.length)
+ for(const e of items)red.fill(1,first(e),last(e)+1)
+ borders()
  $('total').textContent=items.length;$('export').disabled=!items.length
  box.replaceChildren()
  if(!items.length)box.innerHTML=t.length?'<p>当前阈值下未发现疑点<br>可调整阈值，或按 M 手动标记</p>':'<p>打开视频后自动分析<br>点击标记查看前后帧</p>'
@@ -145,12 +156,14 @@ function list(){
   el.className='item'+(selected===e?' chosen':'')
   el.style.setProperty('--tone',tone(e))
   el.innerHTML='<button title="移除标记">×</button><button>对比</button><strong>'+e.type+'</strong><div>F'+(e.a+1)+' → F'+(e.b+1)+'　 '+e.ms.toFixed(1)+' ms</div><div>'+fmt(t[e.a])+'</div>'
+  el.lastElementChild.textContent='红框 F'+(first(e)+1)+(first(e)===last(e)?'':'–'+(last(e)+1))+'  '+fmt(t[first(e)])
+  if(restored?.includes(e))el.firstElementChild.hidden=true
   el.onclick=ev=>{
    if(ev.target===el.children[0]){
     marks=marks.filter(m=>m!==e);events=events.filter(m=>m!==e);list();return
    }
-   selected=e;go(e.b)
-   if(ev.target===el.children[1])pair(e.a,e.b)
+   selected=e;go(first(e))
+   if(ev.target===el.children[1]){go(e.b);pair(e.a,e.b)}
    list()
   }
   box.append(el)
@@ -165,19 +178,27 @@ on('mark',()=>{
  list();document.querySelector('.chosen')?.scrollIntoView({block:'nearest'})
 })
 async function analyze(){
- if(t.length){const result=await api.detect(+$('hold').value,+$('level').value);events=result.events;step=result.step;list();paint()}
+ if(t.length){const result=await api.detect(+$('hold').value,+$('level').value);events=restored?restored.slice():result.events;step=result.step;list();paint()}
 }
 $('hold').onchange=$('level').onchange=analyze
 function enabled(){
  for(const k of 'prev next play rate seek num setA setB mark hold level pair'.split(' '))$(k).disabled=!t.length
+ $('video').disabled=!t.length
+ $('restored').hidden=!restored
+ if(restored){$('hold').disabled=true;$('level').disabled=true}
  $('num').max=t.length;$('seek').max=Math.max(0,t.length-1)
 }
 function busy(msg,cancel){
- stop();$('status').textContent=msg;$('detail').textContent='';$('cancel').hidden=!cancel
+ stop();$('cancel').textContent='取消';$('status').textContent=msg;$('detail').textContent='';$('cancel').hidden=!cancel
  document.querySelector('progress').removeAttribute('value');$('busy').showModal()
 }
 $('busy').oncancel=e=>e.preventDefault()
-api.progress(({n,time,duration})=>{
+api.progress(({n,time,duration,exporting,total})=>{
+ if(exporting){
+  $('detail').textContent='已编码 '+n+' / '+total+' 帧'
+  document.querySelector('progress').value=n/total
+  return
+ }
  $('detail').textContent='已分析 '+n+' 帧　'+fmt(time)
  if(duration)document.querySelector('progress').value=Math.min(1,time/duration)
 })
@@ -188,12 +209,22 @@ on('open',async()=>{
  try{
   const result=await api.open()
   if(!result)return
-  ;({t,d,id}=result);i=0;marks=[];events=[];selected=null;comparing=false
+  ;({t,d,id,restored}=result);i=0;marks=[];events=[];selected=null;comparing=false
   for(const obj of [A,B])if(obj?.src.startsWith('blob:'))URL.revokeObjectURL(obj.src)
   A=B=null;$('file').textContent=result.name;$('strip').replaceChildren();reset();enabled();await analyze()
  }catch(e){if(!e.message.includes('已取消'))alert(e.message)}finally{$('busy').close()}
 })
 on('start',()=>$('open').click())
+on('video',async()=>{
+ stop()
+ const rows=all(),count=red.reduce((a,b)=>a+b,0)
+ if(!confirm('导出整段 MP4，共 '+t.length+' 帧。\n每帧显示帧号和时间戳，'+count+' 帧带红框。\n'+(restored?'已写入画面的标记将保留。':'可先移除不需要的自动标记。')+'\n继续导出吗？'))return
+ busy('正在导出标注视频…',true)
+ try{
+  const file=await api.video(rows)
+  if(file)alert('已导出 '+file+'\n重新打开该 MP4 可恢复标记。')
+ }catch(e){if(!e.message.includes('已取消'))alert(e.message)}finally{$('busy').close()}
+})
 on('export',async()=>{
  busy('正在导出标记及前后帧…',false)
  try{const dir=await api.save(all());if(dir)alert('已导出到\n'+dir)}catch(e){alert(e.message)}finally{$('busy').close()}

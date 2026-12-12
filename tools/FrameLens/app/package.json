@@ -1,1 +1,1 @@
-{"name":"framelens","productName":"FrameLens","version":"1.0.0","main":"main.js","scripts":{"start":"electron ."},"devDependencies":{"electron":"45.7.0"}}
+{"name":"framelens","productName":"FrameLens","version":"1.1.0","main":"main.js","scripts":{"start":"electron ."},"devDependencies":{"electron":"45.7.0"}}
