@@ -42,3 +42,19 @@ if p.returncode:
     raise RuntimeError(p.stderr)
 print(json.loads(p.stdout)["markers"])
 ```
+
+## 浏览器工作台
+
+解压便携包，双击 FrameLens-Web.cmd，保持命令行窗口运行。网页右上角打开视频，或从欢迎页选择两张图片。已有视频可拖到启动脚本上。只用浏览器界面，无需打开桌面窗口。
+
+```powershell
+.\framelens.cmd web
+.\framelens.cmd web ".\demo.mp4" --fps 30
+.\framelens.cmd analyze ".\demo.mp4" --fps 30 --out ".\case-web"
+.\framelens.cmd web ".\demo.mp4" --result ".\case-web\result.json" --compare "1,2"
+```
+
+- --result 配合分析时的同名原片使用，恢复选段、动画帧率、标记、A/B 对比和已有的光流及 Trace 选段数据。打开前会检查文件名、帧数、分辨率、时长和标记时间，请自行确认视频内容一致。测试包解压后直接打开 marked.mp4 即可恢复内嵌标记。report.json 与 result.json 格式不同。
+- 点击右侧标记定位，点击卡片的“对比”查看 A/B。左右键逐帧，Shift 加左右键跳帧，M 打标。每次导出在工作目录 FrameLens-exports 下新建子目录，也可用 --out 指定根目录。刷新或切换视频会清除未导出的修改。一个服务实例共享一个视频，请使用单个标签页。
+- 仅监听 127.0.0.1。默认随机端口，--port 8765 可固定端口。--no-open 禁止自动打开浏览器。启动完成后读取 stdout 首行 JSON 的 url 字段，保持进程运行。网址包含随机会话路径，请勿分享。Ctrl+C 结束。浏览器与 CLI 须在同一台机器，视频通过本机回环连接传给 CLI，解码需要临时磁盘空间。
+- 源码方式可用 node app/cli.js web，运行环境与 analyze 相同。网页由本地 CLI 提供，不能单独双击 index.html 使用。

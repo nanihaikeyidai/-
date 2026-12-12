@@ -1,5 +1,9 @@
 # FrameLens
 
+## 浏览器预览
+
+双击便携包的 FrameLens-Web.cmd，或运行 `.\framelens.cmd web`。可在本机浏览器内逐帧复盘、对比、分析、打标及导出。详见 [浏览器工作台](CLI.md#浏览器工作台)。
+
 ## Agent 命令行
 
 解压带 CLI 的便携包，在 PowerShell 运行 `.\framelens.cmd analyze .\demo.mp4 --fps 30`。详见 [命令和 JSON 约定](CLI.md)。

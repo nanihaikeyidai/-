@@ -79,13 +79,7 @@
   if(active)el.className='overlap'
   box.append(el)
  }
- on('flow',async()=>{
-  stop();cancelSelection();mode(false)
-  if(hi<=lo)return alert('选段至少需要两帧')
-  busy('正在计算 OpenCV 光流…',true)
-  try{
-   const fps=+$('target').value
-   const rows=await api.flow({lo,hi,fps,rect})
+ function displayFlow(rows,fps){
    flow={lo,hi,rows,fps,max:rows.reduce((a,v)=>Math.max(a,v?.speed||0),1)}
    $('anomalies').replaceChildren()
    let flags=0,tracked=0
@@ -98,6 +92,15 @@
    })
    show('motionHint','F'+(lo+1)+'–'+(hi+1)+' · '+fps+' FPS · 有效 '+tracked+'/'+rows.length+'\n速度曲线 · '+flags+' 处突变'+(flags>150?'（列出前 150）':'')+' · 点击定位')
    $('speeds').hidden=$('saveFlow').hidden=false
+ }
+ on('flow',async()=>{
+  stop();cancelSelection();mode(false)
+  if(hi<=lo)return alert('选段至少需要两帧')
+  busy('正在计算 OpenCV 光流…',true)
+  try{
+   const fps=+$('target').value
+   const rows=await api.flow({lo,hi,fps,rect})
+   displayFlow(rows,fps)
    if(i<=lo||i>hi)go(lo+1)
    refresh()
   }catch(e){if(!e.message.includes('已取消'))alert(e.message)}finally{$('busy').close()}
@@ -206,6 +209,20 @@
   if(!$('motionPanel').hidden)motion()
   else if(playing&&performance.now()-lastPaint<120)frameTimer=setTimeout(timeline,125)
   else timeline()
+ }
+ window.loadPreview=data=>{
+  if(data.flow){
+   rect=data.flow.rect
+   displayFlow(data.flow.samples.map(sample=>sample.motion),+$('target').value)
+  }
+  if(data.trace){
+   trace={...data.trace,rows:data.trace.events}
+   offset=trace.offsetMs
+   $('sync').hidden=false
+   show('traceInfo',trace.name+' · CLI 选段事件'+(trace.truncated?'（已截断）':''))
+   show('aligned','偏移 '+offset.toFixed(3)+' ms')
+   filter()
+  }
  }
  window.refreshAnalysis=refresh
  window.resetAnalysis=()=>{rect=null;clearFlow();resetTrace();panel(false);tab(true)}

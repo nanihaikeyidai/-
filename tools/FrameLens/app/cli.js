@@ -9,6 +9,7 @@ const bin = process.platform === 'win32' ? path.join(__dirname, '..', 'ffmpeg.ex
 const progress = () => {}
 const help = {
   usage: 'framelens.cmd analyze VIDEO [options]',
+  web: 'web [VIDEO] [--result result.json] [--compare 61,79] [--no-open]',
   frameBase: 1, timeUnit: 'ms', range: 'inclusive',
   options: {
     summary: 'compact stdout with --out', fps: 'animation FPS, default 30', start: 'first frame', end: 'last frame',
@@ -148,7 +149,8 @@ async function main() {
   let dir
   try {
     dir = fs.mkdtempSync(path.join(os.tmpdir(),'FrameLens-cli-'))
-    const result = await run(dir)
+    const result = process.argv[2]==='web' ? await require('./web').serve(dir,bin,process.argv.slice(3)) : await run(dir)
+    if (!result) return
     process.stdout.write(JSON.stringify({ok:true,...result})+'\n')
   } catch (err) {
     process.exitCode = err.usage ? 2 : 1

@@ -5,7 +5,7 @@ let A=null,B=null,which='A',difference=false,x=0,y=0,drag=null
 let restored=null,red=new Uint8Array()
 const first=e=>e.type==='疑似停帧'?e.a:e.b
 const last=e=>e.end??e.b
-const url=n=>'frame://cache/'+id+'/'+n
+const url=n=>api.frame?api.frame(id,n):'frame://cache/'+id+'/'+n
 const shot=n=>({n,src:url(n),name:'F'+(n+1)})
 const fmt=ms=>new Date(Math.round(ms)).toISOString().slice(11,23)
 const tone=e=>e.type==='手动标记'?'#57e4c4':e.type==='疑似停帧'?'#eeb853':'#ff9775'
@@ -81,7 +81,7 @@ function view(){
  source($('over'),comparing?B?.src:null)
  $('tag').hidden=!t.length&&!comparing
  $('tag').textContent=comparing?'A  '+(A?.name||'待导入')+'    /    B  '+(B?.name||'待导入')+(A?.n!=null&&B?.n!=null?'   Δ '+(B.n-A.n)+' 帧 / '+(t[B.n]-t[A.n]).toFixed(2)+' ms':''):'F'+(i+1)
- for(const [side,obj] of [['A',A],['B',B]])$('set'+side).textContent=obj?.src.startsWith('frame:')?side+' · '+obj.name:'设为 '+side
+ for(const [side,obj] of [['A',A],['B',B]])$('set'+side).textContent=obj?.n!=null?side+' · '+obj.name:'设为 '+side
  $('setA').title=A?.name||'快捷键 A';$('setB').title=B?.name||'快捷键 B'
  if(!t.length&&!comparing)$('res').textContent=''
  blend()
@@ -328,7 +328,27 @@ on('open',async()=>{
   if(!result)return
   ;({t,d,id,restored}=result);i=0;lo=0;hi=t.length-1;applied=null;marks=[];events=[];selected=null;comparing=false
   for(const obj of [A,B])if(obj?.src.startsWith('blob:'))URL.revokeObjectURL(obj.src)
-  window.resetAnalysis?.();locked=false;difference=false;$('layout').value='blend';A=B=null;$('file').textContent=result.name;$('strip').replaceChildren();reset();enabled();await analyze()
+  window.resetAnalysis?.();locked=false;difference=false;$('layout').value='blend';A=B=null;$('file').textContent=result.name;$('strip').replaceChildren();reset();enabled()
+  const preview=result.preview
+  if(preview){
+   const opts=preview.opts
+   lo=opts.lo;hi=opts.hi;marks=preview.marks
+   $('target').value=opts.fps
+   $('level').value=Array.from($('level').options).find(o=>+o.value===opts.threshold).value
+  }
+  await analyze()
+  if(preview){
+   window.loadPreview(preview)
+   const pairFrames=preview.pair
+   if(pairFrames){
+    pair(pairFrames[0]-1,pairFrames[1]-1)
+    difference=preview.mode==='diff'
+    $('layout').value=['side','wipe'].includes(preview.mode)?preview.mode:'blend'
+    $('alpha').value=Math.round(100*(preview.alpha??.5))
+    paint()
+   }else if(all().length)go(first(all()[0]))
+   else go(lo)
+  }
  }catch(e){if(!e.message.includes('已取消'))alert(e.message)}finally{$('busy').close()}
 })
 on('start',()=>$('open').click())
