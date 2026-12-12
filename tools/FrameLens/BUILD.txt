@@ -1,2 +1,8 @@
-将免安装包和源码包解压到同一目录，得到 FrameLens 与 source 两个并排文件夹。在 source 内修改 app 然后用 PowerShell 运行 .\build.ps1，复用免安装包内的 Electron、FFmpeg 与许可文件。也可用 .\build.ps1 -Runtime 'D:\tools\FrameLens' 指定运行时目录。输出在 dist。无需 npm install。
-也可以直接修改免安装包内 resources/app，然后在免安装包根目录执行 .\build.ps1。重新构建前先移走旧 dist。
+FrameLens 1.2 · Windows x64 打包
+
+在 tools/FrameLens 目录打开 PowerShell。使用已有免安装包提供运行环境，将下列路径改为解压后包含 FrameLens.exe 的目录。
+
+.\build.ps1 -Runtime 'D:\tools\FrameLens'
+
+脚本将 app 中的源码和运行环境一起打包到 dist。重新构建前请先移走旧的 dist 目录。
+本仓库不包含 Electron、FFmpeg 运行时和安装包。仅运行源码请参考 README.md 的开发运行部分。

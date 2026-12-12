@@ -4,7 +4,15 @@
 
 ## 开发运行
 
-在 app 目录执行 `npm install` 和 `npm start`。Windows 开发环境需先将免安装包的 resources/ffmpeg.exe 复制到仓库根目录。Linux 使用 PATH 中的 ffmpeg。
+以下命令从仓库根目录开始。Windows 上先将 FrameLens 免安装包中的 `resources/ffmpeg.exe` 复制到 `tools/FrameLens/ffmpeg.exe`。Linux 使用 PATH 中的 ffmpeg。导出视频需支持 libopenh264 和 drawtext。
+
+```sh
+cd tools/FrameLens/app
+npm install
+npm start
+```
+
+运行测试前，切换到 `tools/FrameLens/`。
 
 ## 验证
 
@@ -14,8 +22,9 @@
 
 ## Windows 打包
 
-使用已有免安装包作为运行时，在仓库根目录用 PowerShell 执行 `.\build.ps1 -Runtime 'D:\tools\FrameLens'`。输出在 dist 目录。详见 [构建说明](BUILD.txt) 和 [使用说明](README.txt)。
-FrameLens 1.2 · 区间分析与 ZIP 测试包
+使用已有免安装包作为运行时，在 `tools/FrameLens/` 目录用 PowerShell 执行 `.\build.ps1 -Runtime 'D:\tools\FrameLens'`。输出在 dist 目录。详见 [构建说明](BUILD.txt) 和 [使用说明](README.txt)。
+
+## FrameLens 1.2 · 区间分析与 ZIP 测试包
 
 1. 选择原片。在右侧输入动画原本应该达到的 FPS，默认 30。视频 FPS 来自时间戳，无需手填。
 2. 拖动波形两侧的绿色把手，松开自动分析。也可以逐帧定位后点击“设起点”和“设终点”。范围含首尾两帧。“全片”恢复完整范围。

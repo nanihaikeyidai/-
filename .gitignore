@@ -1,0 +1,13 @@
+# Local configuration
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log
+
+# Dependencies and generated builds
+node_modules/
+dist/
+coverage/
+tools/FrameLens/runtime/
