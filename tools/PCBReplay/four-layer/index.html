@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TestBoard V5 · 四层 PCB 布线回放</title>
+<title>TestBoard V5 · 四层 PCB 全板布线</title>
 <link rel="stylesheet" href="style.css">
 <body>
 
@@ -16,7 +16,7 @@
 </svg>
 <strong>TestBoard <b>V5</b>
 </strong>
-<h1>四层 PCB 布线回放</h1>
+<h1>四层 PCB 全板布线</h1>
 <div class="grow">
 </div>
 <button id="studio">试播</button>
@@ -34,13 +34,13 @@
 <button>全板</button>
 <button>W5500</button>
 <button>RS-485</button>
-<button>隔离</button>
+<button>隔离</button><button>电源</button>
 </div>
 <div id="badge">四层分解</div>
 <div class="floating" id="legend">
 <button>自动</button>
 <button>
-<i class="sw" style="--c:#51dfb3">
+<i class="sw" style="--c:#ff9274">
 </i>L1<span>顶层</span>
 </button>
 <button>
@@ -70,6 +70,11 @@
 </div>
 </section>
 <aside>
+<div id="inspect">
+<label class="field"><span>追踪</span><select id="pickNet" aria-label="追踪网络"><option value="0">全部网络</option></select></label>
+<button id="peel" aria-pressed="false">淡化器件</button>
+<button id="jump" title="回放所选网络">回放</button>
+</div>
 <h2>
 <i data-icon="list">
 </i>布线步骤<span class="grow">
@@ -90,7 +95,7 @@
 </div>
 <div class="notice">
 <i data-icon="info">
-</i>示例动画 · 未做电气与 DRC 验证</div>
+</i>110 个模拟网络 · 未校验实际电路</div>
 </aside>
 </main>
 <footer>
@@ -113,7 +118,7 @@
 <b id="knob">
 </b>
 </div>
-<input type="range" min="0" max="104" step="0.01" value="0" aria-label="播放进度">
+<input type="range" min="0" max="180" step="0.01" value="0" aria-label="播放进度">
 </div>
 <div class="speed">
 <select id="speed" aria-label="播放速度">
@@ -176,7 +181,9 @@
 </button>
 </h2>
 <p>
-<b>四层方案</b>　L1 顶层和 L4 底层铺 GND。L2 以信号为主。L3 把 12 V、5 V、3.3 V 分为三块独立铜区。外层保留焊盘到过孔的局部短连接。点击 L1 至 L4 可暂停并检查各层终态。</p>
+<b>网络追踪</b>　从下拉框选择网络，画面会暂停并放大对应区域。金色实线代表当前层，虚线标出该网络其它层的连接。选择「回放」从该网络开始播放。供电和地铜的高亮圆环表示接入点。端点和过孔按示例网表核对，未核对真实引脚。</p>
+<p><button class="outline" id="saveNet">导出模拟网表 JSON</button></p>
+<p><b>四层方案</b>　L1 顶层和 L4 底层铺 GND。L2 以信号为主。L3 把 12 V、5 V、3.3 V 分为三块独立铜区。外层保留焊盘到过孔的局部短连接。点击 L1 至 L4 可暂停并检查各层终态。</p>
 <p>
 <b>机械假设</b>　以演示板框为准，宽度不变，高度从 1145 个图像单位缩到 1081，底部端子和右下安装孔上移 64。保留接口次序及横向位置，实际尺寸须核对外壳。</p>
 <p>
@@ -184,7 +191,7 @@
 <p>
 <b>解说</b>　进入试播后点「开启解说」，首次同时开启音乐。声音为普通话合成配音，配乐为原创合成音乐。建议用 1 倍速收听。双窗口采集时只在观众端开启声音。</p>
 <p>
-<b>用途</b>　示例动画的布局与主要网络演示，未还原全部器件和连接。未执行设计规则、回流、载流、绝缘与阻抗校验，不可直接制板。</p>
+<b>用途</b>　本演示为 110 个模拟网络分配 433 个焊盘，另有 69 个保留焊盘。实际器件和引脚功能须与源文件复核。未执行设计规则、回流、载流、绝缘与阻抗校验，不可直接制板。</p>
 <p>
 <a href="https://docs.wiznet.io/Design-Guide/hardware_design_guide" target="_blank" rel="noopener">WIZnet 布线指南</a>　<a href="https://www.ti.com/lit/an/slla272d/slla272d.pdf" target="_blank" rel="noopener">TI RS-485 设计指南</a>
 </p>

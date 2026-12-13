@@ -45,13 +45,14 @@ function resize() {
 }
 
 function seek(v) {
+  if(focus)clearNet();
   layer = 0;
   t = clip(v, 0, duration);
   draw();
 }
 
 function choose(i) {
-  if (i === 0 || layer === 5) layer = 0;
+  if(layer===5)layer=0;
   manual = null;
   mode = i;
   draw();
@@ -66,6 +67,7 @@ function setPlay(p) {
 }
 
 function toggle() {
+  if(focus)clearNet();
   layer = 0;
   if (ref) reference();
   if (!play && t >= duration) step(0);
@@ -73,6 +75,7 @@ function toggle() {
 }
 
 function reference() {
+  clearNet();layer=0;manual=null;mode=0;
   setPlay(false);
   ref = !ref;
   $('#ref').classList.toggle('on', ref);
@@ -107,7 +110,7 @@ function sync() {
   let idx = steps.findLastIndex(a => t >= a[0]);
   if (current !== idx) {
     current = idx;
-    $('#count').textContent = '0' + (idx + 1) + ' / 08';
+    $('#count').textContent = String(idx+1).padStart(2,'0')+' / '+steps.length;
     buttons.forEach((b, i) => {
       b.className = i < idx ? 'done' : i == idx ? 'active' : '';
       b.firstChild.innerHTML = i < idx ? icon('check') : i + 1;
@@ -116,11 +119,16 @@ function sync() {
     $('#desc').textContent = steps[idx][3];
   }
   $('#net').textContent = ref ? '初始布局' : subtitle();
-  if (ref) $('#desc').textContent = '当前为演示板初始布局，回放已暂停。点击「返回模拟」查看同一位置的模拟布局。';else $('#desc').textContent = layer ? ['', '顶层 GND 铺铜，保留通信走线、焊盘间距与光耦隔离区。', '查看主控至网口和两路串口的内层信号示意。', '12 V、5 V、3.3 V 分别用橙、黄、紫三色标出。高亮圆环为换层接入点。', '底层铺地，与顶层采用同一禁铺区。', '从上到下依次为顶层、信号层、电源层和底层。'][layer] : steps[idx][3];
+  if (ref) $('#desc').textContent = '当前为演示板初始布局，回放已暂停。点击「返回模拟」查看同一位置的模拟布局。';else $('#desc').textContent = layer ? ['', '顶层 GND 铺铜，保留通信走线、焊盘间距与光耦隔离区。', '查看主控至网口和两路串口的内层信号示意。', '12 V、5 V、3.3 V 分别用橙、黄、紫三色标出。高亮圆环为换层接入点。', '底层布置扩展接口和光耦走线。地铜绕开信号及隔离区。', '从上到下依次为顶层、信号层、电源层和底层。'][layer] : steps[idx][3];
   layers.forEach((e, i) => {
     e.classList.toggle('on', i === layer);
     e.ariaPressed = String(i === layer);
   });
+  if(focus) {
+    const layersUsed=usedLayers(focus);
+    $('#net').textContent=subtitle();
+    $('#desc').textContent='关联层 '+layersUsed.map(n=>'L'+n).join(' / ')+'。实线为本层，虚线为其它层。点击回放查看布线过程。';
+  }
   $('#badge').textContent = ref ? '初始布局' : layerNames[activeLayer()];
   $('#rail').style.setProperty('--p', t / duration * 100 + '%');
   $('input').value = t;
@@ -136,6 +144,7 @@ layers.forEach((b, i) => {
   b.onclick = () => {
     if (ref) reference();
     setPlay(false);
+    if(i===0||i===5)clearNet();
     layer = i;
     mode = 0;
     manual = null;
@@ -148,7 +157,7 @@ $('#restart').onclick = () => {
 };
 $('#play').onclick = toggle;
 $('#prev').onclick = () => step(current - 1);
-$('#next').onclick = () => current == 7 ? (seek(duration), setPlay(false)) : step(current + 1);
+$('#next').onclick = () => current === steps.length - 1 ? (seek(duration), setPlay(false)) : step(current + 1);
 $('input').oninput = e => {
   if (ref) reference();
   seek(+e.target.value);
@@ -263,7 +272,7 @@ function pump(a, on, b) {
 
 function narration() {
   let id = Math.max(0, cues.findLastIndex(x => x[0] <= t));
-  if (air) $('#sub').textContent = ref ? '初始布局对照，回放暂时停止。' : cues[id][1];
+  if (air&&!focus&&!layer) $('#sub').textContent = ref ? '初始布局对照，回放暂时停止。' : cues[id][1];
   pump(speaker, narrating, voiceBtn);
   pump(bed, musical, musicBtn);
 }
@@ -321,7 +330,7 @@ function announce() {
     $('#castTitle').textContent = current + 1 + ' / ' + steps.length + '　' + steps[current][1];
     $('#stateText').textContent = (follower ? '联动' : '循环') + ' · ' + (play ? $('#speed').value : '暂停') + ' · ' + clock(t);
     $('#castNet').textContent = $('#net').textContent;
-    $('#sub').textContent = $('#desc').textContent;
+    if(focus||layer)$('#sub').textContent = $('#desc').textContent;
     $('#broadcast').style.setProperty('--offset', 100 * t / duration + '%');
     $('#toggleCast').textContent = play ? '暂停' : '继续';
   }
@@ -344,7 +353,7 @@ function transmit() {
       y: manual.y,
       ratio: manual.z / bounds(1).z
     } : null,
-    extra: typeof layer !== 'undefined' ? layer : 0
+    net:focus, ghost, extra: typeof layer !== 'undefined' ? layer : 0
   };
   output.postMessage(state, location.origin === 'null' ? '*' : location.origin);
 }
@@ -376,7 +385,7 @@ function onAir(on, link = false) {
     clearTimeout(hideDelay);
   }
   if (air && !link) {
-    ref = false;
+    clearNet();ghost=false;syncPeel();ref = false;
     manual = null;
     mode = 0;
     layer = 0;
@@ -414,7 +423,7 @@ window.addEventListener('message', e => {
   }
   if (!follower || !ready || e.source !== window.opener || e.data?.id !== params.get('screen')) return;
   const m = e.data;
-  mode = m.mode;
+  focus=m.net||0;ghost=!!m.ghost;mode = m.mode;
   ref = m.ref;
   vis = m.vis;
   $('#speed').value = m.speed;
@@ -467,6 +476,48 @@ $('#quitCast').onclick = () => {
 };
 window.addEventListener('pointermove', reveal);
 window.addEventListener('pointerdown', reveal);
+
+const netBox=$('#pickNet');
+function clearNet(){focus=0;netBox.value='0';manual=null}
+function usedLayers(n){
+ const zs=new Set(routes.filter(r=>r.n===n).flatMap(r=>r.segs.map(s=>s[0][2])));
+ if(n===1){zs.add(1);zs.add(4)}
+ if(n>=2&&n<=4)zs.add(3);
+ return Array.from(zs).sort()
+}
+function inspectNet(value){
+ if(ref)reference();
+ setPlay(false);clearNet();mode=0;focus=Number(value);netBox.value=String(focus);
+ if(!focus){layer=0;draw();return}
+ const used=usedLayers(focus);
+ layer=focus===1?4:focus<=4?3:used.includes(2)?2:used.includes(4)?4:1;
+ let pts=routes.filter(r=>r.n===focus).flatMap(r=>r.p).concat(nets[names[focus]].map(id=>pads[id]));
+ const x=pts.map(v=>v[0]),y=pts.map(v=>v[1]);
+ let a=Math.min(...x),b=Math.max(...x),u=Math.min(...y),v=Math.max(...y);
+ manual=fitBox((a+b)/2,(u+v)/2,Math.max(186,b-a+100),Math.max(172,v-u+100));
+ if(focus<=4)manual=bounds(0);
+ draw();
+}
+function syncPeel(){
+ $('#peel').classList.toggle('on',ghost);$('#peel').ariaPressed=String(ghost);
+ $('#peel').textContent=ghost?'显示器件':'淡化器件';
+}
+for(let i=1;i<names.length;i++){
+ const pick=document.createElement('option');pick.value=i;pick.textContent=names[i];netBox.append(pick)
+}
+netBox.onchange=()=>inspectNet(netBox.value);
+$('#peel').onclick=()=>{ghost=!ghost;syncPeel();if(layer===5)layer=1;draw()};
+$('#jump').onclick=()=>{
+ let r=routes.find(q=>q.n===focus);
+ const s=r?r.s:steps[current][0];
+ if(ref)reference();
+ clearNet();mode=0;seek(Math.max(0,s-.35));setPlay(true)
+};
+$('#saveNet').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(design)],{type:'application/json'}));
+ a.download='PCBReplay-demo-netlist.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+};
 if (params.has('screen') && window.opener) {
   onAir(true, true);
   document.title = 'PCBReplay · 联动画面';
@@ -475,4 +526,9 @@ initialize();
 resize();
 new ResizeObserver(resize).observe(canvas);
 setPlay(play);
+if(!air&&params.has('layer')){
+ const i=Number(params.get('layer'));
+ if(Number.isInteger(i)&&i>0&&i<=5)layers[i].click()
+}
+if(!air&&params.has('net')&&names.indexOf(params.get('net'))>0)inspectNet(names.indexOf(params.get('net')));
 requestAnimationFrame(tick);

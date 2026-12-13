@@ -291,3 +291,30 @@ body.air #musicBtn{display:flex; height:29px; background:#1c3148; color:#b4ddff;
 
 body.air #voiceBtn{height:29px}
 
+
+#inspect{display:flex;align-items:center;gap:6px;margin-bottom:14px;flex-shrink:0}
+#inspect button,.field{border:1px solid #34454e;border-radius:7px;background:#192934;height:34px;padding:0 9px;color:#daebf4;font-size:13px}
+.field{display:flex;align-items:center;flex:1;min-width:0;gap:3px;padding-right:4px}
+.field span{color:#8baeba;flex-shrink:0}
+.field select{appearance:auto;flex:1;min-width:0;padding:0 1px;background:#192934;color:var(--mint);border:0;height:30px;font:600 13px monospace}
+#inspect button{flex-shrink:0;padding-inline:7px}
+#inspect button:hover,#inspect button.on{color:var(--mint);background:#21453c}
+#steps button{height:clamp(35px,4.5vh,52px)}
+#steps{gap:3px}
+#steps button+button:before{height:12px;top:-8px}
+#detail{padding-top:12px;margin-top:12px}
+@media(min-width:901px) and (max-width:1250px){#view{right:10px}#mode button{padding-inline:6px}#badge{top:70px;font-size:12px}}
+@media(max-width:900px) and (orientation:portrait),(max-width:570px){
+#inspect{margin:0 12px 8px}
+#mode{display:flex;width:max-content;max-width:98%;overflow-x:auto;scrollbar-width:none}
+#mode button{padding-inline:6px;flex-shrink:0;font-size:12px}
+#legend{width:max-content;max-width:98%;overflow:auto}
+#view{top:53px;right:8px;height:34px;bottom:auto}
+#steps button{height:32px}
+#detail{padding:0;margin:6px 13px 0}#desc{font-size:13px;min-height:2.6em}
+#time{font-size:12px}
+}
+@media(max-width:395px){header strong{font-size:13px}header{padding-inline:8px;gap:4px}header .mark{display:none}#mode button{font-size:11px;padding-inline:5px}#legend button{padding-inline:4px}footer{padding-inline:7px;gap:3px}}
+body.air.portrait #streamBar{padding-inline:7px}
+body.air.portrait #sub{font-size:clamp(14px,2.08dvh,25px)}
+#outTools{white-space:nowrap}

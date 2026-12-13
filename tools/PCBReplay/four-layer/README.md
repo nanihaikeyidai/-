@@ -8,8 +8,15 @@
 
 | 版本 | 时长 | 下载 |
 | --- | --- | --- |
-| [普通话解说与配乐](four-layer.mp4) | 1 分 44 秒 | [下载完整版](https://github.com/nanihaikeyidai/tools/raw/refs/heads/main/tools/PCBReplay/four-layer/four-layer.mp4) |
-| [2 倍速配乐版](four-layer-2x.mp4) | 52 秒 | [下载快放版](https://github.com/nanihaikeyidai/tools/raw/refs/heads/main/tools/PCBReplay/four-layer/four-layer-2x.mp4) |
+| [普通话解说与配乐](four-layer.mp4) | 3 分钟 | [下载完整版](https://github.com/nanihaikeyidai/tools/raw/refs/heads/main/tools/PCBReplay/four-layer/four-layer.mp4) |
+| [2 倍速配乐版](four-layer-2x.mp4) | 90 秒 | [下载快放版](https://github.com/nanihaikeyidai/tools/raw/refs/heads/main/tools/PCBReplay/four-layer/four-layer-2x.mp4) |
+
+## 逐层检查
+
+- 在「追踪」里选 SCLK 或 TXD2，自动放大相应区域。实线属于当前层，其它信号层用虚线表示。点击「回放」跳到该网络的起点。
+- 点击 L1 至 L4 查看各层完成状态。选择「淡化器件」看封装下方的走线。切换「自动」可回到时间轴。
+- 可用 `?layer=4` 打开底层，或用 `?net=SCLK` 追踪指定网络。设计说明中可导出模拟网表 JSON。
+- 成片从 00:30 开始连接排针，00:45 演示网口，01:05 演示双路总线，01:20 展开内层信号，01:50 处理电源，02:20 展开底层走线，02:35 开始双面铺地。仓库视频经过压缩，解说版为 16 fps，快放版为 24 fps。
 
 ## 录播
 
@@ -26,7 +33,7 @@
 | L1 | W5500、两路 RS-485、局部连接与地铜 |
 | L2 | 网口控制和两路串口信号 |
 | L3 | 12 V、5 V 和 3.3 V 三个独立供电区域 |
-| L4 | 地铜和接地过孔 |
+| L4 | 扩展排针、光耦两侧的信号、地铜和接地过孔 |
 
 示例板的高度缩减约 5.6%，底部端子和右下安装孔一起上移。Q1、Q2 使用 SOT-23 示意，光耦附近预留禁铺区。器件位置、封装和网络均为演示数据。代码没有进行电气校验、隔离认证或 DRC，不可直接用于制板。
 
@@ -45,14 +52,28 @@ npm run video:fast
 
 | 文件 | 时长 | 声音 |
 | --- | --- | --- |
-| four-layer.mp4 | 104 秒 | 中文解说和配乐 |
-| four-layer-2x.mp4 | 52 秒 | 正常速度的纯配乐，画面和字幕加速 |
+| four-layer.mp4 | 180 秒 | 中文解说和配乐 |
+| four-layer-2x.mp4 | 90 秒 | 正常速度的纯配乐，画面和字幕加速 |
+
+## 路径生成与检查
+
+示例采用 502 个焊盘，433 个分配到 110 个模拟网络，69 个保留。几何单位为演示坐标。`scene.js` 中的 design 数据包含焊盘、网络、铜区、隔离窗口和预计算路径。每条路径依次记录动画分组、网络索引、起始焊盘、终止焊盘和折点序列。折点记录 x、y、层号。坐标相同而层号变化表示过孔。终止索引为 -1 表示接入平面，两个索引都为 -1 表示接地过孔。
+
+在 Linux 中额外安装 Python 3 和 g++ 后，可在上级目录运行以下命令复算路径。
+
+```sh
+python3 four-layer/routing/rebuild.py
+```
+
+脚本从器件几何提取焊盘。nets.py 定义演示引脚分配，route.cpp 采用带转弯与换层代价的网格寻路，verify.py 检查端点、同层路径采样、接入点归属和隔离带。若结果有变，脚本生成 scene.new.js 供人工比较。动画使用预计算结果，浏览器不会自动解析实际电路板。
+
+连通检查把同名铜区视作一个节点。未分析铜皮孤岛、差分阻抗、实际间距、载流、回流和器件额定值。保留脚不计入网络，不能据此判断实板无飞线。
 
 ## 修改内容
 
 - `scene.js` 保存器件、镜头、逐步走线、图层和字幕。时间单位为秒。局部器件动画用 `oldPhase` 映射到原来的时间轴。
 - `app.js` 负责交互、两个窗口的进度同步和音频开关。浏览器和 `export.cjs` 共用绘图代码。
-- `narration.mp3` 是普通话合成解说。替换时请保留 104 秒总长及字幕时间点。网页使用 `music.mp3`，快放版使用 `ambient.mp3`。
+- `narration.mp3` 是普通话合成解说。替换时请保留 180 秒总长及字幕时间点。网页使用 `music.mp3`，快放版使用 `ambient.mp3`。
 - `music.py` 包含原创配乐的合成和音量控制代码。需要重新生成配乐时，在空目录下用安装了 NumPy 和 SciPy 的 Python 运行该脚本。脚本读取其同目录下的旁白，用 FFmpeg 将两条配乐写入当前工作目录，默认不覆盖现有文件。
 - `test.cjs` 检查字幕时间、前后跳转的画面一致性、信号端点和示例铜区采样。测试范围限于动画。
 

@@ -6,7 +6,7 @@ from scipy.signal import butter,sosfilt
 from scipy.ndimage import maximum_filter1d,gaussian_filter1d
 R=32000
 rng=np.random.default_rng(31)
-N=104*R
+N=180*R
 stereo=np.zeros((N,2))
 beat=2/3
 def add(at,x,pan=0):
@@ -26,7 +26,7 @@ def note(at,m,d,g,pan=0,kind=0):
  if kind==1:
   for n in [1,2,3]:add(at+beat*.75*n,y*g*.34**n,-pan if n%2 else pan)
 chords=[(38,[54,57,61,64,69]),(45,[52,57,61,64,71]),(42,[52,56,57,61,68]),(40,[52,56,59,66,68]),(38,[54,57,61,64,69]),(37,[52,57,59,64,69]),(35,[50,54,57,61,64]),(40,[52,57,59,64,68])]
-for bar in range(39):
+for bar in range(68):
  base=bar*4*beat;root,notes=chords[bar%len(chords)]
  for i,m in enumerate(notes[:4]):note(base+i*.027,m,beat*4+.64,.078,[-.55,.32,-.23,.48][i])
  for b in [0,2.5]:note(base+b*beat,root,1.1 if b==0 else .83,.175,0,2)
@@ -52,7 +52,7 @@ voice = subprocess.check_output([
 ])
 samples = np.frombuffer(voice, dtype='<f4')
 if abs(len(samples) - N) > R // 10:
-    raise ValueError('Expected 104 seconds of speech including gaps')
+    raise ValueError('Expected 180 seconds of speech including gaps')
 samples = np.pad(samples[:N], (0, max(0, N-len(samples))))
 stereo[:R] *= np.linspace(0, 1, R)[:, None]
 stereo[-R*2:] *= np.linspace(1, 0, R*2)[:, None]
