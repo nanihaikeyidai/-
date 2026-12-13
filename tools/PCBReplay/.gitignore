@@ -1,6 +1,8 @@
 node_modules/
 *.mp4
 !demo.mp4
+!/four-layer/four-layer.mp4
+!/four-layer/four-layer-2x.mp4
 *.jpg
 *.jpeg
 *.webp

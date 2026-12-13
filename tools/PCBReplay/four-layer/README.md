@@ -2,6 +2,15 @@
 
 在浏览器打开本目录的 [index.html](index.html) 即可离线使用。下载时保留同目录的脚本、样式和 MP3。双层版入口仍在[上一级目录](../)。
 
+## 成片
+
+以下两版均为 1080 × 1920 竖屏 MP4，带中文字幕。点击片名查看文件，或点击下载保存原视频。
+
+| 版本 | 时长 | 下载 |
+| --- | --- | --- |
+| [普通话解说与配乐](four-layer.mp4) | 1 分 44 秒 | [下载完整版](https://github.com/nanihaikeyidai/tools/raw/refs/heads/main/tools/PCBReplay/four-layer/four-layer.mp4) |
+| [2 倍速配乐版](four-layer-2x.mp4) | 52 秒 | [下载快放版](https://github.com/nanihaikeyidai/tools/raw/refs/heads/main/tools/PCBReplay/four-layer/four-layer-2x.mp4) |
+
 ## 录播
 
 1. 点击「试播」和「进入循环试播」，或用 `index.html?live=1` 直接进入竖屏循环。当前操作区域随镜头移动到画面中间。
