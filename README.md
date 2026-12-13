@@ -7,6 +7,7 @@
 | 工具 | 用途 | 技术栈 |
 | --- | --- | --- |
 | [FrameLens](tools/FrameLens/) | 逐帧对比、卡顿标注、光流分析与 Perfetto 时间关联 | Electron / FFmpeg / OpenCV |
+| [PCBReplay](tools/PCBReplay/) | 回放 W5500 与双路 RS-485 的布局布线，导出 MP4 | HTML Canvas / Node.js / FFmpeg |
 
 ## 目录约定
 

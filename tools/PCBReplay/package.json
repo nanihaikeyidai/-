@@ -1,0 +1,15 @@
+{
+  "name": "pcb-replay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Canvas-based PCB layout replay for W5500 and dual RS-485 with offline MP4 export",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test.cjs",
+    "video": "node export.cjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.100"
+  }
+}
